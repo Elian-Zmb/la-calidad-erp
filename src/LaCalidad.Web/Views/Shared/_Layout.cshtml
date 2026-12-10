@@ -1,0 +1,142 @@
+﻿<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Tercena La Calidad</title>
+    <script>
+        // Aplica el tema antes del render para evitar parpadeo.
+        (function () {
+            var stored = localStorage.getItem('lc-theme');
+            var theme = stored === 'dark' || stored === 'light' ? stored : 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/LaCalidad.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <div class="brand-mark">LC</div>
+                <div>
+                    <p class="brand-title">La Calidad</p>
+                    <span class="brand-subtitle">ERP Tercena</span>
+                </div>
+            </a>
+
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <span class="nav-section-label">General</span>
+                <a class="sidebar-link active" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="nav-icon" aria-hidden="true">&#9632;</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <span class="nav-section-label">Operación</span>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#9634;</span>
+                    <span>Inventario</span>
+                </a>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#8644;</span>
+                    <span>Compras</span>
+                </a>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#9986;</span>
+                    <span>Desposte</span>
+                </a>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#9881;</span>
+                    <span>Producción</span>
+                </a>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#36;</span>
+                    <span>Ventas / Caja</span>
+                </a>
+
+                <span class="nav-section-label">Gestión</span>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#9786;</span>
+                    <span>Clientes</span>
+                </a>
+                <a class="sidebar-link" href="#">
+                    <span class="nav-icon" aria-hidden="true">&#9776;</span>
+                    <span>Reportes</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div>Tercena La Calidad</div>
+                <div>Sistema ERP &middot; Fase 1</div>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <p class="page-breadcrumb">
+                        ERP / <strong>@(ViewData["Title"] ?? "Dashboard")</strong>
+                    </p>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="sucursal-indicator" title="Sucursal activa en sesión">
+                        <span class="sucursal-dot" aria-hidden="true"></span>
+                        <span>Sucursal activa: <strong>@(ViewData["SucursalActiva"] ?? "No seleccionada")</strong></span>
+                    </div>
+
+                    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Cambiar tema" aria-pressed="false">
+                        <span id="themeToggleIcon" aria-hidden="true">&#9790;</span>
+                        <span id="themeToggleText">Tema oscuro</span>
+                    </button>
+
+                    <div class="user-menu">
+                        <partial name="_LoginPartial" />
+                    </div>
+                </div>
+            </header>
+
+            <main class="app-content" role="main">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <span>&copy; @DateTime.Now.Year Tercena La Calidad &middot; ERP interno</span>
+                <span class="ms-2 text-muted">Uso privado &mdash; acceso autorizado</span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var button = document.getElementById('themeToggle');
+            var icon = document.getElementById('themeToggleIcon');
+            var text = document.getElementById('themeToggleText');
+
+            function applyTheme(theme) {
+                root.setAttribute('data-theme', theme);
+                localStorage.setItem('lc-theme', theme);
+                var isDark = theme === 'dark';
+                button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+                icon.textContent = isDark ? '\u2600' : '\u263E';
+                text.textContent = isDark ? 'Tema claro' : 'Tema oscuro';
+            }
+
+            var current = root.getAttribute('data-theme') || 'light';
+            applyTheme(current);
+
+            button.addEventListener('click', function () {
+                var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                applyTheme(next);
+            });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

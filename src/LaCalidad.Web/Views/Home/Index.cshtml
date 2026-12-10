@@ -1,0 +1,110 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="welcome-banner">
+    <span class="welcome-kicker">Tercena La Calidad &middot; Sistema ERP</span>
+    <h1>Bienvenido al panel de control</h1>
+    <p>
+        Administra inventario, compras, desposte, producción, ventas y clientes desde un solo lugar.
+        Este entorno es privado y de uso interno para el equipo autorizado de La Calidad.
+    </p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon burgundy" aria-hidden="true">&#9634;</div>
+            <span class="stat-label">Inventario</span>
+            <div class="stat-value">—</div>
+            <div class="stat-meta">Módulo preparado para Fase 2</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon gold" aria-hidden="true">&#36;</div>
+            <span class="stat-label">Ventas del día</span>
+            <div class="stat-value">—</div>
+            <div class="stat-meta">Conexión de caja pendiente</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon slate" aria-hidden="true">&#9986;</div>
+            <span class="stat-label">Órdenes de desposte</span>
+            <div class="stat-value">—</div>
+            <div class="stat-meta">Flujo operativo por configurar</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon burgundy" aria-hidden="true">&#9786;</div>
+            <span class="stat-label">Clientes activos</span>
+            <div class="stat-value">—</div>
+            <div class="stat-meta">Registro de clientes pendiente</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
+        <div class="lc-card h-100">
+            <div class="lc-card-header">
+                <h2 class="lc-card-title">Estado de la solución</h2>
+                <span class="lc-badge">Fase 1</span>
+            </div>
+            <div class="lc-card-body">
+                <p class="mb-3 text-muted">
+                    Base técnica inicial lista para continuar con el modelado del dominio y los módulos operativos.
+                </p>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Componente</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Solución .NET 10 (Web / ETL / IA)</td>
+                            <td><span class="lc-badge gold">Configurado</span></td>
+                        </tr>
+                        <tr>
+                            <td>PostgreSQL + EF Core (Npgsql)</td>
+                            <td><span class="lc-badge gold">Configurado</span></td>
+                        </tr>
+                        <tr>
+                            <td>ASP.NET Core Identity (roles y acceso privado)</td>
+                            <td><span class="lc-badge gold">Configurado</span></td>
+                        </tr>
+                        <tr>
+                            <td>Sesión de usuario (carrito, sucursal, borradores)</td>
+                            <td><span class="lc-badge gold">Configurado</span></td>
+                        </tr>
+                        <tr>
+                            <td>Módulos de negocio (Inventario, Ventas, Desposte)</td>
+                            <td><span class="lc-badge">Pendiente</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="lc-card h-100">
+            <div class="lc-card-header">
+                <h2 class="lc-card-title">Próximos pasos</h2>
+            </div>
+            <div class="lc-card-body">
+                <ul class="mb-0" style="padding-left: 18px; line-height: 1.9;">
+                    <li>Modelar entidades del dominio (productos, sucursales, lotes, movimientos).</li>
+                    <li>Configurar la conexión PostgreSQL por <code>user-secrets</code> (red local / Tailscale).</li>
+                    <li>Aplicar migraciones y validar el seed de roles/administrador.</li>
+                    <li>Implementar CRUD de inventario y flujo de compras.</li>
+                    <li>Integrar el módulo IA de recomendación de desposte (Fase 3).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
