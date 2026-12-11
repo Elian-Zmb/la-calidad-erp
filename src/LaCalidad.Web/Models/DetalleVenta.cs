@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace LaCalidad.Web.Models;
 
@@ -9,10 +10,12 @@ public class DetalleVenta : IValidatableObject
 
     [Required]
     public int VentaId { get; set; }
+    [ValidateNever]
     public Venta? Venta { get; set; }
 
     [Display(Name = "Producto")]
     public int? ProductoId { get; set; }
+    [ValidateNever]
     public Producto? Producto { get; set; }
 
     [StringLength(200)]

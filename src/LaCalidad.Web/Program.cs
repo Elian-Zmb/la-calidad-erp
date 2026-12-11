@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using LaCalidad.Web.Data;
+using LaCalidad.Web.Infrastructure;
 using LaCalidad.Web.Security;
 using LaCalidad.Web.Services;
 using QuestPDF.Infrastructure;
@@ -39,7 +40,10 @@ builder.Services.AddSession(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserSessionService, UserSessionService>();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
+});
 builder.Services.AddRazorPages();
 
 var app = builder.Build();

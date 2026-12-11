@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace LaCalidad.Web.Models;
 
@@ -10,11 +11,13 @@ public class LoteProduccion
     [Required]
     [Display(Name = "Sucursal")]
     public int SucursalId { get; set; }
+    [ValidateNever]
     public Sucursal? Sucursal { get; set; }
 
     [Required]
     [Display(Name = "Receta")]
     public int RecetaId { get; set; }
+    [ValidateNever]
     public Receta? Receta { get; set; }
 
     [Required]

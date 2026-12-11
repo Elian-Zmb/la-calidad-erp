@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace LaCalidad.Web.Models;
 
@@ -14,6 +15,7 @@ public class Receta
     [Required]
     [Display(Name = "Producto terminado")]
     public int ProductoTerminadoId { get; set; }
+    [ValidateNever]
     public Producto? ProductoTerminado { get; set; }
 
     [Range(0.001, 999999999999999.999)]
@@ -26,6 +28,8 @@ public class Receta
     [StringLength(500)]
     public string? Observaciones { get; set; }
 
+    [ValidateNever]
     public ICollection<DetalleReceta> Detalles { get; set; } = new List<DetalleReceta>();
+    [ValidateNever]
     public ICollection<LoteProduccion> Lotes { get; set; } = new List<LoteProduccion>();
 }

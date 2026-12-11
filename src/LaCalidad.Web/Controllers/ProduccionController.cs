@@ -73,10 +73,13 @@ public class ProduccionController : Controller
         return View(model);
     }
 
-    [HttpPost]
+        [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CrearReceta(Receta receta)
     {
+        foreach (var key in ModelState.Keys.Where(k => k.StartsWith("Detalles[", StringComparison.Ordinal) || k == nameof(Receta.ProductoTerminado) || k == nameof(Receta.Lotes)).ToList())
+            ModelState.Remove(key);
+
         receta.Detalles = (receta.Detalles ?? new List<DetalleReceta>())
             .Where(d => d.ProductoInsumoId > 0 && d.CantidadRequerida > 0)
             .ToList();
@@ -151,10 +154,20 @@ public class ProduccionController : Controller
         return View(model);
     }
 
-    [HttpPost]
+        [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CrearLote(LoteProduccion lote)
     {
+        // Limpiar campos calculados/server-side para evitar falsos inválidos en ModelState
+        ModelState.Remove(nameof(LoteProduccion.SucursalId));
+        ModelState.Remove(nameof(LoteProduccion.Sucursal));
+        ModelState.Remove(nameof(LoteProduccion.Receta));
+        ModelState.Remove(nameof(LoteProduccion.CantidadProducida));
+        ModelState.Remove(nameof(LoteProduccion.CostoTotalEstimado));
+        ModelState.Remove(nameof(LoteProduccion.CostoUnitario));
+        ModelState.Remove(nameof(LoteProduccion.UsuarioEmail));
+        ModelState.Remove(nameof(LoteProduccion.FechaUtc));
+
         lote.SucursalId = await ObtenerSucursalActivaIdAsync();
         lote.UsuarioEmail = User.Identity?.Name;
         lote.FechaUtc = DateTime.UtcNow;
@@ -320,3 +333,5 @@ public class ProduccionController : Controller
 
     private static string GenerarCodigoLote() => $"LOT-{DateTime.UtcNow:yyyyMMddHHmmss}";
 }
+
+

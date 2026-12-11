@@ -97,13 +97,29 @@ public class VentasController : Controller
         return View(venta);
     }
 
-    [HttpPost]
+        [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Venta venta)
     {
+        // Limpiar claves de ModelState que no vienen del formulario o se calculan en servidor
+        foreach (var key in ModelState.Keys.Where(k =>
+            k == nameof(Venta.NumeroComprobante) ||
+            k == nameof(Venta.SucursalId) ||
+            k == nameof(Venta.Sucursal) ||
+            k == nameof(Venta.Cliente) ||
+            k == nameof(Venta.UsuarioEmail) ||
+            k == nameof(Venta.FechaUtc) ||
+            k == nameof(Venta.Total) ||
+            k.StartsWith("Detalles[", StringComparison.Ordinal)).ToList())
+        {
+            ModelState.Remove(key);
+        }
+
         venta.SucursalId = await ObtenerSucursalActivaIdAsync();
         venta.UsuarioEmail = User.Identity?.Name;
         venta.FechaUtc = DateTime.UtcNow;
+        venta.NumeroComprobante ??= string.Empty;
+
         venta.Detalles = (venta.Detalles ?? new List<DetalleVenta>())
             .Where(d => d.Cantidad > 0 && (d.ProductoId.HasValue || !string.IsNullOrWhiteSpace(d.DescripcionServicio) || d.PrecioUnitario > 0))
             .ToList();
@@ -112,20 +128,26 @@ public class VentasController : Controller
             ModelState.AddModelError(string.Empty, "Debe agregar al menos un ítem a la venta.");
 
         // Normalizar detalles
-        foreach (var d in venta.Detalles)
+        var detallesList = venta.Detalles.ToList();
+        venta.Detalles = detallesList;
+        for (int i = 0; i < detallesList.Count; i++)
         {
+            var d = detallesList[i];
             if (d.ProductoId.HasValue && d.ProductoId.Value <= 0) d.ProductoId = null;
             if (d.ProductoId.HasValue)
             {
-                // si hay producto, descripción servicio opcional
                 d.DescripcionServicio = string.IsNullOrWhiteSpace(d.DescripcionServicio) ? null : d.DescripcionServicio.Trim();
             }
             else
             {
                 d.DescripcionServicio = d.DescripcionServicio?.Trim();
                 if (string.IsNullOrWhiteSpace(d.DescripcionServicio))
-                    ModelState.AddModelError(string.Empty, "La descripción del servicio es obligatoria cuando no se selecciona un producto.");
+                    ModelState.AddModelError(string.Empty, $"La descripción del servicio es obligatoria en la línea {i + 1} cuando no se selecciona un producto.");
             }
+            if (d.Cantidad <= 0)
+                ModelState.AddModelError(string.Empty, $"La cantidad de la línea {i + 1} debe ser mayor a cero.");
+            if (d.PrecioUnitario < 0)
+                ModelState.AddModelError(string.Empty, $"El precio unitario de la línea {i + 1} no puede ser negativo.");
             d.Subtotal = Math.Round(d.Cantidad * d.PrecioUnitario, 2);
         }
         venta.Total = venta.Detalles.Sum(d => d.Subtotal);
@@ -143,26 +165,19 @@ public class VentasController : Controller
             .Where(i => i.SucursalId == venta.SucursalId && i.TipoBodega == TipoBodega.Venta && productoIds.Contains(i.ProductoId))
             .ToDictionaryAsync(i => i.ProductoId);
 
-        foreach (var d in venta.Detalles.Where(d => d.ProductoId.HasValue))
-        {
-            var pid = d.ProductoId!.Value;
-            if (!productos.ContainsKey(pid))
-            {
-                ModelState.AddModelError(string.Empty, "Uno de los productos seleccionados no existe.");
-                continue;
-            }
-            var disponible = inventarios.TryGetValue(pid, out var inv) ? inv.CantidadActual : 0m;
-            // validar acumulado por producto
-        }
-        // validar acumulado por producto
         foreach (var grp in venta.Detalles.Where(d => d.ProductoId.HasValue).GroupBy(d => d.ProductoId!.Value))
         {
             var pid = grp.Key;
+            if (!productos.ContainsKey(pid))
+            {
+                ModelState.AddModelError(string.Empty, $"El producto seleccionado (ID {pid}) no existe.");
+                continue;
+            }
             var requerido = grp.Sum(x => x.Cantidad);
             var disponible = inventarios.TryGetValue(pid, out var inv) ? inv.CantidadActual : 0m;
             if (disponible < requerido)
             {
-                var nombre = productos.TryGetValue(pid, out var p) ? p.Nombre : $"Producto #{pid}";
+                var nombre = productos[pid].Nombre;
                 ModelState.AddModelError(string.Empty, $"Stock insuficiente en bodega Venta para '{nombre}'. Requerido: {requerido:N3}, Disponible: {disponible:N3}.");
             }
         }
@@ -264,3 +279,5 @@ public class VentasController : Controller
         return primera;
     }
 }
+
+
