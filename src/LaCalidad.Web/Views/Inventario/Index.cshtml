@@ -76,6 +76,11 @@
                         <td>@item.Producto?.Codigo</td>
                         <td><span class="lc-badge">@item.TipoBodega</span></td>
                         <td>@item.CantidadActual.ToString("N3") @item.Producto?.UnidadMedida</td>
+                        <td>
+                            <lc-stock-badge cantidad="@item.CantidadActual.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                            minimo="@((item.Producto?.StockMinimo ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                            unidad="@(item.Producto?.UnidadMedida ?? "")"></lc-stock-badge>
+                        </td>
                         <td>@item.UltimaActualizacionUtc.ToString("yyyy-MM-dd HH:mm")</td>
                     </tr>
                 }
@@ -84,3 +89,4 @@
         </div>
     </div>
 </div>
+

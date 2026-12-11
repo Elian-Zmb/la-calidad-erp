@@ -1,4 +1,4 @@
-﻿@using LaCalidad.Web.Models
+@using LaCalidad.Web.Models
 @{
     ViewData["Title"] = "Dashboard";
     var ultimaVenta = ViewBag.UltimaVenta as Venta;
@@ -14,48 +14,42 @@
 
 <div class="row g-3 mb-4">
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-icon burgundy" aria-hidden="true">&#9634;</div>
-            <span class="stat-label">Total productos</span>
-            <div class="stat-value">@ViewBag.TotalProductos</div>
-            <div class="stat-meta">Productos registrados en catálogo</div>
-        </div>
+        <lc-kpi-card
+            titulo="Total productos"
+            valor="@ViewBag.TotalProductos"
+            subtitulo="Productos registrados en catálogo"
+            acento="burgundy">
+            <span slot="icon">&#9634;</span>
+        </lc-kpi-card>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-icon gold" aria-hidden="true">&#36;</div>
-            <span class="stat-label">Ventas del día (UTC)</span>
-            <div class="stat-value">$@(((decimal)ViewBag.VentasHoy).ToString("N2"))</div>
-            <div class="stat-meta">@ViewBag.TicketsHoy ticket(s) hoy</div>
-        </div>
+        <lc-kpi-card
+            titulo="Ventas del día (UTC)"
+            valor="$@(((decimal)ViewBag.VentasHoy).ToString("N2"))"
+            subtitulo="@ViewBag.TicketsHoy ticket(s) hoy"
+            acento="gold">
+            <span slot="icon">&#36;</span>
+        </lc-kpi-card>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-icon slate" aria-hidden="true">&#9888;</div>
-            <span class="stat-label">Alertas stock bajo</span>
-            <div class="stat-value">@ViewBag.AlertasStockBajo</div>
-            <div class="stat-meta">Productos en o bajo el mínimo</div>
-        </div>
+        <lc-kpi-card
+            titulo="Alertas stock bajo"
+            valor="@ViewBag.AlertasStockBajo"
+            subtitulo="Productos en o bajo el mínimo"
+            acento="danger">
+            <span slot="icon">&#9888;</span>
+        </lc-kpi-card>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-icon burgundy" aria-hidden="true">&#10003;</div>
-            <span class="stat-label">Última venta (sesión)</span>
-            <div class="stat-value" style="font-size:1.1rem;">@(ultimaVenta != null ? ultimaVenta.NumeroComprobante : "—")</div>
-            <div class="stat-meta">
-                @if (ultimaVenta != null)
-                {
-                    <span>@ultimaVenta.Cliente?.Nombre · $@ultimaVenta.Total.ToString("N2")</span>
-                }
-                else
-                {
-                    <span>Sin ventas registradas en esta sesión</span>
-                }
-            </div>
-        </div>
+        <lc-kpi-card
+            titulo="Última venta (sesión)"
+            valor="@(ultimaVenta != null ? ultimaVenta.NumeroComprobante : "-")"
+            subtitulo="@(ultimaVenta != null ? $"{ultimaVenta.Cliente?.Nombre} · ${ultimaVenta.Total.ToString("N2")}" : "Sin ventas registradas en esta sesión")"
+            acento="burgundy">
+            <span slot="icon">&#10003;</span>
+        </lc-kpi-card>
     </div>
 </div>
-
 <div class="row g-3">
     <div class="col-12 col-lg-7">
         <div class="lc-card h-100">
@@ -102,3 +96,4 @@
         </div>
     </div>
 </div>
+

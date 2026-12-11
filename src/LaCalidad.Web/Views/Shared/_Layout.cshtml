@@ -1,4 +1,4 @@
-﻿@using LaCalidad.Web.Services
+@using LaCalidad.Web.Services
 @using LaCalidad.Web.Data
 @inject IUserSessionService UserSession
 @inject ApplicationDbContext DbContext
@@ -25,6 +25,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Tercena La Calidad</title>
+    <meta name="lc-sucursal" content="@sucursalNombre" />
+    <meta name="lc-usuario" content="@(User.Identity?.Name ?? "")" />
     <script>
         // Aplica el tema antes del render para evitar parpadeo.
         (function () {
@@ -146,34 +148,47 @@
         </div>
     </div>
 
+    <lc-toast-alert></lc-toast-alert>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script type="module" src="~/dist/main.js" asp-append-version="true"></script>
     <script>
+        // Fallback/conexión de toggle si el módulo aún no cargó; el módulo lo reemplaza por el store.
         (function () {
             var root = document.documentElement;
             var button = document.getElementById('themeToggle');
             var icon = document.getElementById('themeToggleIcon');
             var text = document.getElementById('themeToggleText');
-
-            function applyTheme(theme) {
-                root.setAttribute('data-theme', theme);
-                localStorage.setItem('lc-theme', theme);
+            function sync(theme) {
                 var isDark = theme === 'dark';
-                button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-                icon.textContent = isDark ? '\u2600' : '\u263E';
-                text.textContent = isDark ? 'Tema claro' : 'Tema oscuro';
+                if (button) button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+                if (icon) icon.textContent = isDark ? '\u2600' : '\u263E';
+                if (text) text.textContent = isDark ? 'Tema claro' : 'Tema oscuro';
             }
-
             var current = root.getAttribute('data-theme') || 'light';
-            applyTheme(current);
-
-            button.addEventListener('click', function () {
-                var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-                applyTheme(next);
+            sync(current);
+            // Si el store ya existe (raro), úsalo; si no, comportamiento básico hasta que el módulo se monte.
+            if (button && !button.dataset.lcStoreBound) {
+                button.addEventListener('click', function () {
+                    if (window.LaCalidadStore) { window.LaCalidadStore.toggleTheme(); return; }
+                    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                    root.setAttribute('data-theme', next);
+                    localStorage.setItem('lc-theme', next);
+                    sync(next);
+                });
+            }
+            // Cuando el store emita cambios, sincroniza UI (por si el módulo ya tomó control).
+            window.addEventListener('load', function () {
+                if (window.LaCalidadStore) {
+                    window.LaCalidadStore.subscribe('theme', function (d) { sync(d.theme); });
+                    sync(window.LaCalidadStore.theme || current);
+                }
             });
         })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+
