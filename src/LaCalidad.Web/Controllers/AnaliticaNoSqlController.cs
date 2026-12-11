@@ -145,30 +145,42 @@ public class AnaliticaNoSqlController : Controller
             RecetaId = model.RecetaId,
             LoteProduccionId = model.LoteProduccionId,
             NombreReceta = model.NombreReceta.Trim(),
-            CodigoLote = model.CodigoLote,
+            CodigoLote = string.IsNullOrWhiteSpace(model.CodigoLote) ? null : model.CodigoLote.Trim(),
             ParametrosProceso = parametros,
             ControlCalidad = new ControlCalidadEmbebido
             {
-                Color = model.Color,
-                Textura = model.Textura,
-                Olor = model.Olor,
+                Color = model.Color?.Trim(),
+                Textura = model.Textura?.Trim(),
+                Olor = model.Olor?.Trim(),
                 Aprobado = model.Aprobado,
-                Observaciones = model.ObservacionesCalidad
+                Observaciones = model.ObservacionesCalidad?.Trim()
             },
             IngredientesAdicionales = ingredientes,
             UsuarioEmail = User.Identity?.Name,
             FechaUtc = DateTime.UtcNow
         };
 
-        await _persistencia.RegistrarFichaTecnicaAsync(doc);
         if (!_mongo.IsConfigured)
-            TempData["Error"] = "MongoDB no está configurado. La ficha no se pudo persistir (ver logs).";
-        else
+        {
+            TempData["Error"] = "MongoDB no está configurado. Configure MongoDb:ConnectionString en user-secrets.";
+            await CargarLotes(model.LoteProduccionId);
+            return View(model);
+        }
+
+        try
+        {
+            await _mongo.FichasTecnicasProduccion.InsertOneAsync(doc);
             TempData["Success"] = "Ficha técnica registrada en MongoDB.";
-
-        return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo guardar la ficha técnica en MongoDB.");
+            ModelState.AddModelError(string.Empty, "No se pudo guardar la ficha técnica en MongoDB. Verifique la conexión/configuración.");
+            await CargarLotes(model.LoteProduccionId);
+            return View(model);
+        }
     }
-
     private async Task<List<AlertaMetricaOperativaDoc>> ObtenerAlertasRecientesAsync(bool soloNoResueltas)
     {
         if (!_mongo.IsConfigured) return new List<AlertaMetricaOperativaDoc>();
@@ -201,8 +213,14 @@ public class AnaliticaNoSqlController : Controller
             l.Id,
             Nombre = $"{l.CodigoLote} - {(l.Receta != null ? l.Receta.Nombre : "Receta")} ({l.FechaUtc:yyyy-MM-dd})"
         }), "Id", "Nombre", loteId);
+        ViewBag.LotesData = lotes.Select(l => new
+        {
+            id = l.Id,
+            recetaId = l.RecetaId,
+            nombreReceta = l.Receta?.Nombre ?? string.Empty,
+            codigoLote = l.CodigoLote
+        }).ToList();
     }
-
     private static Dictionary<string, string> ParsearLineas(string? texto)
     {
         var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -259,3 +277,5 @@ public class CrearFichaTecnicaViewModel
     public bool Aprobado { get; set; }
     public string? ObservacionesCalidad { get; set; }
 }
+
+

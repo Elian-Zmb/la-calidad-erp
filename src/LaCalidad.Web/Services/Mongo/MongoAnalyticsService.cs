@@ -103,36 +103,51 @@ public class MongoAnalyticsService : IMongoAnalyticsService
         }
     }
 
-    public async Task<IReadOnlyList<ControlCalidadRecetaDto>> ObtenerControlCalidadRecetasAsync(CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<ControlCalidadRecetaDto>> ObtenerControlCalidadRecetasAsync(CancellationToken cancellationToken = default)
     {
         if (!_mongo.IsConfigured) return Array.Empty<ControlCalidadRecetaDto>();
         try
         {
-            var group = new BsonDocument("", new BsonDocument
+            var group = new BsonDocument("$group", new BsonDocument
             {
-                { "_id", "" },
-                { "TotalFichas", new BsonDocument("", 1) },
-                { "Aprobadas", new BsonDocument("", new BsonDocument("", new BsonArray { ".Aprobado", 1, 0 })) }
+                { "_id", "$NombreReceta" },
+                { "TotalFichas", new BsonDocument("$sum", 1) },
+                { "Aprobadas", new BsonDocument("$sum", new BsonDocument("$cond", new BsonArray { "$ControlCalidad.Aprobado", 1, 0 })) }
             });
-            var sort = new BsonDocument("", new BsonDocument("TotalFichas", -1));
+            var sort = new BsonDocument("$sort", new BsonDocument("TotalFichas", -1));
 
             var data = await _mongo.FichasTecnicasProduccion.Aggregate()
                 .AppendStage<BsonDocument>(group)
                 .AppendStage<BsonDocument>(sort)
                 .ToListAsync(cancellationToken);
 
-            return data.Select(x => new ControlCalidadRecetaDto(
-                x.GetValue("_id", BsonNull.Value).IsBsonNull ? "(sin receta)" : x["_id"].AsString,
-                x["TotalFichas"].ToInt32(),
-                x["Aprobadas"].ToInt32(),
-                x["TotalFichas"].ToInt32() == 0 ? 0 : (double)x["Aprobadas"].ToInt32() * 100.0 / x["TotalFichas"].ToInt32()
-            )).ToList();
+            return data.Select(x =>
+            {
+                var nombre = x.TryGetValue("_id", out var idVal) && !idVal.IsBsonNull ? idVal.ToString() : "(sin receta)";
+                var total = ToInt(x, "TotalFichas");
+                var aprobadas = ToInt(x, "Aprobadas");
+                var tasa = total == 0 ? 0 : (double)aprobadas * 100.0 / total;
+                return new ControlCalidadRecetaDto(nombre ?? "(sin receta)", total, aprobadas, tasa);
+            }).ToList();
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "No se pudo ejecutar aggregation de control de calidad.");
             return Array.Empty<ControlCalidadRecetaDto>();
         }
+    }
+
+    private static int ToInt(BsonDocument doc, string field)
+    {
+        if (!doc.TryGetValue(field, out var val) || val.IsBsonNull) return 0;
+        return val.BsonType switch
+        {
+            BsonType.Int32 => val.AsInt32,
+            BsonType.Int64 => (int)val.AsInt64,
+            BsonType.Double => (int)val.AsDouble,
+            BsonType.Decimal128 => (int)Decimal128.ToDecimal(val.AsDecimal128),
+            _ => int.TryParse(val.ToString(), out var n) ? n : 0
+        };
     }
 
     // Tipo auxiliar para $unwind de Detalles
@@ -142,6 +157,7 @@ public class MongoAnalyticsService : IMongoAnalyticsService
         public SnapshotDetalleDoc Detalles { get; set; } = new();
     }
 }
+
 
 
 

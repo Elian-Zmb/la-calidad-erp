@@ -12,18 +12,27 @@
     <a class="btn btn-outline-secondary" asp-action="Index">Volver a analítica</a>
 </div>
 
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
 <div class="card-soft p-4">
     <form asp-action="CrearFichaTecnica" method="post">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
         <div class="row g-3">
-            <div class="col-md-6">
+                        <div class="col-md-6">
                 <label asp-for="LoteProduccionId" class="form-label">Lote de producción (PostgreSQL)</label>
-                <select asp-for="LoteProduccionId" class="form-select" asp-items="ViewBag.Lotes">
+                <select asp-for="LoteProduccionId" class="form-select" asp-items="ViewBag.Lotes" id="loteSelect">
                     <option value="">-- Sin lote (solo receta/manual) --</option>
                 </select>
-                <div class="form-text">Al seleccionar un lote, la receta/código se toman del lote.</div>
+                <div class="form-text">Al seleccionar un lote, la receta/código/nombre se completan automáticamente.</div>
                 <span asp-validation-for="LoteProduccionId" class="text-danger"></span>
             </div>
             <div class="col-md-3">
@@ -84,6 +93,37 @@
     </form>
 </div>
 
+@{
+    var lotesDataJson = System.Text.Json.JsonSerializer.Serialize(ViewBag.LotesData ?? new List<object>());
+}
+<script>
+    (function () {
+        const lotes = @Html.Raw(lotesDataJson);
+        const loteSelect = document.getElementById('loteSelect');
+        const recetaId = document.getElementById('RecetaId');
+        const nombreReceta = document.getElementById('NombreReceta');
+        const codigoLote = document.getElementById('CodigoLote');
+        function aplicarLote() {
+            if (!loteSelect) return;
+            const id = parseInt(loteSelect.value || '0');
+            const lote = lotes.find(x => x.id === id);
+            if (lote) {
+                if (recetaId) recetaId.value = lote.recetaId || 0;
+                if (nombreReceta) nombreReceta.value = lote.nombreReceta || '';
+                if (codigoLote) codigoLote.value = lote.codigoLote || '';
+            }
+        }
+        if (loteSelect) {
+            loteSelect.addEventListener('change', aplicarLote);
+            // Si ya hay lote seleccionado al cargar (GET con loteProduccionId), asegurar relleno
+            if (loteSelect.value) aplicarLote();
+        }
+    })();
+</script>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
+
+
+
