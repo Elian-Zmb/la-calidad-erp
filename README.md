@@ -77,6 +77,30 @@ dotnet run --project src/LaCalidad.ETL/LaCalidad.ETL.csproj
 ```
 
 El proceso crea (si no existen) el esquema/tablas `analytics.*`, extrae PostgreSQL+MongoDB, valida/calcula métricas, carga con UPSERT idempotente y registra la ejecución en `analytics.etl_ejecuciones_log`.
+## Pruebas y CI
+
+### Backend (.NET)
+
+```powershell
+dotnet test LaCalidad.sln
+```
+
+### Frontend (Vite/Vitest)
+
+```powershell
+cd src/LaCalidad.Web/ClientApp
+npm test
+npm run build
+```
+
+### GitHub Actions (.github/workflows/ci.yml)
+
+Pipeline en push y pull_request sobre main con 2 jobs paralelos:
+- **backend-dotnet** (ubuntu-latest): checkout -> setup-dotnet 10.0.x -> dotnet restore -> dotnet build --no-restore -> dotnet test tests/LaCalidad.Web.Tests/LaCalidad.Web.Tests.csproj --no-build --verbosity normal.
+- **frontend-vite** (ubuntu-latest, src/LaCalidad.Web/ClientApp): checkout -> setup-node 22 (cache npm) -> 
+pm ci -> 
+pm test (Vitest) -> 
+pm run build (Vite).
 ## Sesión (estado en servidor)
 `UserSessionService` centraliza el acceso tipado a `ISession` para:
 - `SucursalActivaId`
@@ -86,5 +110,6 @@ El proceso crea (si no existen) el esquema/tablas `analytics.*`, extrae PostgreS
 - `UltimaVentaId`
 
 La sesión usa `DistributedMemoryCache` con `IdleTimeout` de 30 minutos, cookie `HttpOnly` y `IsEssential`.
+
 
 
