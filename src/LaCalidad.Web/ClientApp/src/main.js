@@ -3,6 +3,8 @@ import './components/lc-kpi-card.js';
 import './components/lc-stock-badge.js';
 import './components/lc-toast-alert.js';
 import './components/lc-ticket-preview.js';
+import './islands/lc-pos-island.js';
+import './islands/lc-desposte-island.js';
 
 function boot() {
   erpStore.initTheme();

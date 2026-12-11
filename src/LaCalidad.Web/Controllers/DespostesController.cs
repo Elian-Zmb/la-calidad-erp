@@ -229,6 +229,45 @@ public class DespostesController : Controller
         }
     }
 
+    [HttpGet]
+    public async Task<IActionResult> CatalogoDesposteJson()
+    {
+        var sucursalId = await ObtenerSucursalActivaIdAsync();
+
+        var productos = await _context.Productos.AsNoTracking()
+            .Where(p => p.Activo)
+            .OrderBy(p => p.Nombre)
+            .Select(p => new
+            {
+                id = p.Id,
+                codigo = p.Codigo,
+                nombre = p.Nombre,
+                descripcion = p.Codigo + " - " + p.Nombre + " (" + p.UnidadMedida + ")",
+                unidadMedida = p.UnidadMedida
+            })
+            .ToListAsync();
+
+        var stockPorTratar = await _context.Inventarios.AsNoTracking()
+            .Where(i => i.SucursalId == sucursalId && i.TipoBodega == TipoBodega.PorTratar)
+            .Select(i => new { i.ProductoId, stock = i.CantidadActual })
+            .ToListAsync();
+
+        var origenes = productos
+            .Select(p => new
+            {
+                p.id,
+                p.codigo,
+                p.nombre,
+                p.descripcion,
+                p.unidadMedida,
+                stockPorTratar = stockPorTratar.Where(s => s.ProductoId == p.id).Select(s => s.stock).FirstOrDefault()
+            })
+            .Where(p => p.stockPorTratar > 0)
+            .ToList();
+
+        return Json(new { sucursalId, origenes, destinos = productos });
+    }
+
     private async Task CargarCombos(int? productoOrigenId = null)
     {
         var productos = await _context.Productos.Where(p => p.Activo).OrderBy(p => p.Nombre)
@@ -248,3 +287,4 @@ public class DespostesController : Controller
         return primera;
     }
 }
+

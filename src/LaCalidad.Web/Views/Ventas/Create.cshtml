@@ -1,189 +1,25 @@
-@model LaCalidad.Web.Models.Venta
-@using System.Text.Json
 @{
     ViewData["Title"] = "Nueva venta";
-    var productos = ViewBag.Productos as IEnumerable<dynamic> ?? Array.Empty<dynamic>();
-    var clientes = ViewBag.ClientesData as IEnumerable<dynamic> ?? Array.Empty<dynamic>();
-    var productosJson = JsonSerializer.Serialize(productos);
-    var clientesJson = JsonSerializer.Serialize(clientes);
 }
-<div class="page-header"><h1 class="page-title">Nueva venta / Caja</h1><p class="page-subtitle">Registra productos o servicios externos. Regla: ventas &gt; $50.00 no permiten Consumidor Final.</p></div>
-<div class="lc-card"><div class="lc-card-body">
-<form asp-action="Create" method="post" id="ventaForm">
-    <div asp-validation-summary="All" class="text-danger"></div>
-    <div class="row g-3 mb-3">
-        <div class="col-md-6">
-            <label asp-for="ClienteId" class="form-label"></label>
-            <select asp-for="ClienteId" class="form-select" asp-items="ViewBag.Clientes" id="clienteSelect"></select>
-            <span asp-validation-for="ClienteId" class="text-danger"></span>
-            <small class="text-muted" id="clienteHint"></small>
-        </div>
-        <div class="col-md-6">
-            <label asp-for="Observaciones" class="form-label"></label>
-            <input asp-for="Observaciones" class="form-control" />
-        </div>
-    </div>
+<div class="page-header">
+    <h1 class="page-title">Nueva venta / Caja</h1>
+    <p class="page-subtitle">POS reactivo (Lit) conectado al Store global. Regla: ventas &gt; $50.00 no permiten Consumidor Final.</p>
+</div>
 
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="lc-card-title">Ítems</h2>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-primary btn-sm" id="btnAddProducto">Agregar producto</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnAddServicio">Agregar servicio externo</button>
+<div class="row g-3 align-items-start">
+    <div class="col-12 col-xl-8">
+        @Html.AntiForgeryToken()
+        <lc-pos-island catalog-url="/Ventas/CatalogoPosJson" post-url="/Ventas/Create"></lc-pos-island>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="lc-card" style="position: sticky; top: 1rem;">
+            <div class="lc-card-header">
+                <h2 class="lc-card-title">Vista previa de comprobante</h2>
+                <span class="lc-badge gold">En vivo</span>
+            </div>
+            <div class="lc-card-body d-flex justify-content-center">
+                <lc-ticket-preview></lc-ticket-preview>
+            </div>
         </div>
     </div>
-
-    <div class="table-responsive">
-        <table class="table" id="detTable">
-            <thead><tr><th style="min-width:260px">Producto / Servicio</th><th>Cantidad</th><th>Precio unit. (editable)</th><th>Subtotal</th><th></th></tr></thead>
-            <tbody>
-            @for (int i = 0; i < Model.Detalles.Count; i++)
-            {
-                <tr>
-                    <td>
-                        <select name="Detalles[@i].ProductoId" class="form-select producto-select">
-                            <option value="">-- Servicio externo / sin producto --</option>
-                            @foreach (var p in (IEnumerable<dynamic>)ViewBag.Productos)
-                            {
-                                <option value="@p.Id" data-minorista="@p.PrecioMinorista" data-mayorista="@p.PrecioMayorista" selected="@(Model.Detalles.ElementAt(i).ProductoId == (int)p.Id)">@p.Nombre</option>
-                            }
-                        </select>
-                        <input name="Detalles[@i].DescripcionServicio" class="form-control mt-1 desc-servicio" placeholder="Descripción servicio (obligatoria si no hay producto)" value="@Model.Detalles.ElementAt(i).DescripcionServicio" />
-                    </td>
-                    <td><input name="Detalles[@i].Cantidad" class="form-control cantidad" type="number" step="any" min="0.001" value="@Model.Detalles.ElementAt(i).Cantidad" /></td>
-                    <td><input name="Detalles[@i].PrecioUnitario" class="form-control precio" type="number" step="any" min="0" value="@Model.Detalles.ElementAt(i).PrecioUnitario" /></td>
-                    <td class="subtotal">$0.00</td>
-                    <td><button type="button" class="btn btn-sm btn-outline-danger btn-remove">Quitar</button></td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center mt-2">
-        <div id="regla50" class="text-danger fw-semibold"></div>
-        <div class="fs-5"><strong>Total: <span id="totalVenta">$0.00</span></strong></div>
-    </div>
-
-    <div class="mt-4 d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Registrar venta</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
-    </div>
-</form>
-</div></div>
-
-@section Scripts {
-<partial name="_ValidationScriptsPartial" />
-<script>
-(function(){
-  const productos = @Html.Raw(productosJson);
-  const clientes = @Html.Raw(clientesJson);
-  const tbody = document.querySelector('#detTable tbody');
-  const totalEl = document.getElementById('totalVenta');
-  const clienteSelect = document.getElementById('clienteSelect');
-  const regla50 = document.getElementById('regla50');
-  const clienteHint = document.getElementById('clienteHint');
-
-  function getCliente() {
-    const id = parseInt(clienteSelect.value || '0');
-    return clientes.find(c => c.Id === id) || null;
-  }
-  function esMayorista() { const c = getCliente(); return c && (c.TipoCliente === 2 || c.TipoCliente === 'Mayorista'); }
-  function esConsumidorFinal() { const c = getCliente(); return c && (c.EsConsumidorFinal === true); }
-
-  function productoOptions(selected) {
-    let h = '<option value="">-- Servicio externo / sin producto --</option>';
-    productos.forEach(p => {
-      const sel = String(p.Id) === String(selected) ? ' selected' : '';
-      h += `<option value="${p.Id}" data-minorista="${p.PrecioMinorista}" data-mayorista="${p.PrecioMayorista}"${sel}>${p.Nombre}</option>`;
-    });
-    return h;
-  }
-  function renumber(){
-    [...tbody.querySelectorAll('tr')].forEach((tr,i)=>{
-      tr.querySelectorAll('select,input').forEach(el=>{
-        const n=el.getAttribute('name'); if(n) el.setAttribute('name', n.replace(/Detalles\[\d+\]/,`Detalles[${i}]`));
-      });
-    });
-    recalc();
-  }
-  function recalc(){
-    let total=0;
-    [...tbody.querySelectorAll('tr')].forEach(tr=>{
-      const cant=parseFloat(tr.querySelector('.cantidad')?.value||'0');
-      const precio=parseFloat(tr.querySelector('.precio')?.value||'0');
-      const sub=cant*precio; total+=sub;
-      const cell=tr.querySelector('.subtotal'); if(cell) cell.textContent='$'+sub.toFixed(2);
-    });
-    totalEl.textContent='$'+total.toFixed(2);
-    const c = getCliente();
-    clienteHint.textContent = c ? `Tipo: ${c.TipoCliente} ${c.EsConsumidorFinal ? '(Consumidor Final)' : ''}` : '';
-    if (total > 50 && esConsumidorFinal()) {
-      regla50.textContent = 'Regla $50: el total supera $50.00 y el cliente es Consumidor Final. Debe seleccionar/registrar un cliente identificado.';
-    } else { regla50.textContent = ''; }
-  }
-  function setDefaultPrice(tr){
-    const sel = tr.querySelector('.producto-select');
-    const opt = sel?.selectedOptions?.[0];
-    if (!opt || !opt.value) return;
-    const precio = esMayorista() ? parseFloat(opt.dataset.mayorista||'0') : parseFloat(opt.dataset.minorista||'0');
-    const precioInput = tr.querySelector('.precio');
-    if (precioInput && (parseFloat(precioInput.value||'0') === 0)) { precioInput.value = precio.toFixed(2); }
-  }
-
-  function addRow(withProduct){
-    const i=tbody.querySelectorAll('tr').length;
-    const tr=document.createElement('tr');
-    tr.innerHTML = `
-      <td>
-        <select name="Detalles[${i}].ProductoId" class="form-select producto-select">${productoOptions('')}</select>
-        <input name="Detalles[${i}].DescripcionServicio" class="form-control mt-1 desc-servicio" placeholder="Descripción servicio (obligatoria si no hay producto)" />
-      </td>
-      <td><input name="Detalles[${i}].Cantidad" class="form-control cantidad" type="number" step="any" min="0.001" value="1" /></td>
-      <td><input name="Detalles[${i}].PrecioUnitario" class="form-control precio" type="number" step="any" min="0" value="0" /></td>
-      <td class="subtotal">$0.00</td>
-      <td><button type="button" class="btn btn-sm btn-outline-danger btn-remove">Quitar</button></td>`;
-    tbody.appendChild(tr);
-    renumber();
-  }
-
-  document.getElementById('btnAddProducto').addEventListener('click', ()=>addRow(true));
-  document.getElementById('btnAddServicio').addEventListener('click', ()=>addRow(false));
-  tbody.addEventListener('click', e=>{ if(e.target.classList.contains('btn-remove')){ e.target.closest('tr').remove(); renumber(); } });
-  tbody.addEventListener('input', e=>{ if(e.target.classList.contains('cantidad')||e.target.classList.contains('precio')) recalc(); });
-  tbody.addEventListener('change', e=>{
-    if(e.target.classList.contains('producto-select')){
-      const tr = e.target.closest('tr');
-      // reset price to default for new selection
-      const precioInput = tr.querySelector('.precio');
-      const opt = e.target.selectedOptions[0];
-      if (opt && opt.value) {
-        const precio = esMayorista() ? parseFloat(opt.dataset.mayorista||'0') : parseFloat(opt.dataset.minorista||'0');
-        precioInput.value = precio.toFixed(2);
-      }
-      recalc();
-    }
-  });
-  clienteSelect.addEventListener('change', ()=>{
-    // update default prices for rows that have product selected and price is 0 or on change (keep editable but refresh suggestion if 0)
-    [...tbody.querySelectorAll('tr')].forEach(tr=>{
-      const sel = tr.querySelector('.producto-select');
-      const opt = sel?.selectedOptions?.[0];
-      const precioInput = tr.querySelector('.precio');
-      if (opt && opt.value && precioInput) {
-        // only auto-set when current value matches previous default-like zero or empty; keep simple: if 0 set
-        if (parseFloat(precioInput.value||'0') === 0) {
-          const precio = esMayorista() ? parseFloat(opt.dataset.mayorista||'0') : parseFloat(opt.dataset.minorista||'0');
-          precioInput.value = precio.toFixed(2);
-        }
-      }
-    });
-    recalc();
-  });
-
-  // initial
-  [...tbody.querySelectorAll('tr')].forEach(setDefaultPrice);
-  renumber();
-})();
-</script>
-}
-
+</div>

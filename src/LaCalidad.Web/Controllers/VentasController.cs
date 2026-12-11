@@ -328,6 +328,47 @@ public class VentasController : Controller
         return $"{prefix}{next:000000}";
     }
 
+    [HttpGet]
+    public async Task<IActionResult> CatalogoPosJson()
+    {
+        var sucursalId = await ObtenerSucursalActivaIdAsync();
+
+        var productos = await _context.Productos.AsNoTracking()
+            .Where(p => p.Activo)
+            .OrderBy(p => p.Nombre)
+            .Select(p => new
+            {
+                id = p.Id,
+                codigo = p.Codigo,
+                nombre = p.Nombre,
+                descripcion = p.Codigo + " - " + p.Nombre,
+                precioMinorista = p.PrecioMinorista,
+                precioMayorista = p.PrecioMayorista,
+                unidadMedida = p.UnidadMedida,
+                stockVenta = _context.Inventarios
+                    .Where(i => i.SucursalId == sucursalId && i.ProductoId == p.Id && i.TipoBodega == TipoBodega.Venta)
+                    .Select(i => (decimal?)i.CantidadActual)
+                    .FirstOrDefault() ?? 0m
+            })
+            .ToListAsync();
+
+        var clientes = await _context.Clientes.AsNoTracking()
+            .Where(c => c.Activo)
+            .OrderBy(c => c.EsConsumidorFinal ? 0 : 1).ThenBy(c => c.Nombre)
+            .Select(c => new
+            {
+                id = c.Id,
+                nombre = c.Nombre,
+                identificacion = c.Identificacion,
+                tipoCliente = c.TipoCliente.ToString(),
+                tipoClienteValor = (int)c.TipoCliente,
+                esConsumidorFinal = c.EsConsumidorFinal
+            })
+            .ToListAsync();
+
+        return Json(new { sucursalId, productos, clientes });
+    }
+
     private async Task CargarCombos(int? clienteId = null)
     {
         var clientes = await _context.Clientes.AsNoTracking().Where(c => c.Activo).OrderBy(c => c.EsConsumidorFinal ? 0 : 1).ThenBy(c => c.Nombre)
@@ -351,6 +392,7 @@ public class VentasController : Controller
         return primera;
     }
 }
+
 
 
 
