@@ -72,11 +72,11 @@
                     <span class="nav-icon" aria-hidden="true">&#9986;</span>
                     <span>Desposte</span>
                 </a>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Produccion")" asp-area="" asp-controller="Produccion" asp-action="Lotes">
                     <span class="nav-icon" aria-hidden="true">&#9881;</span>
                     <span>Producción</span>
                 </a>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Ventas")" asp-area="" asp-controller="Ventas" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#36;</span>
                     <span>Ventas / Caja</span>
                 </a>
@@ -86,11 +86,15 @@
                     <span class="nav-icon" aria-hidden="true">&#9670;</span>
                     <span>Productos</span>
                 </a>
+                <a class="@NavClass("Clientes")" asp-area="" asp-controller="Clientes" asp-action="Index">
+                    <span class="nav-icon" aria-hidden="true">&#9787;</span>
+                    <span>Clientes</span>
+                </a>
                 <a class="@NavClass("Proveedores")" asp-area="" asp-controller="Proveedores" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#9786;</span>
                     <span>Proveedores</span>
                 </a>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Reportes")" asp-area="" asp-controller="Reportes" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#9776;</span>
                     <span>Reportes</span>
                 </a>

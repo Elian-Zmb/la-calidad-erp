@@ -1,13 +1,14 @@
-﻿@{
+﻿@using LaCalidad.Web.Models
+@{
     ViewData["Title"] = "Dashboard";
+    var ultimaVenta = ViewBag.UltimaVenta as Venta;
 }
 
 <div class="welcome-banner">
     <span class="welcome-kicker">Tercena La Calidad &middot; Sistema ERP</span>
-    <h1>Bienvenido al panel de control</h1>
+    <h1>Panel de control</h1>
     <p>
-        Administra inventario, compras, desposte, producción, ventas y clientes desde un solo lugar.
-        Este entorno es privado y de uso interno para el equipo autorizado de La Calidad.
+        Resumen operativo de La Calidad. Administra inventario, compras, desposte, producción, ventas y clientes.
     </p>
 </div>
 
@@ -15,33 +16,42 @@
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="stat-card">
             <div class="stat-icon burgundy" aria-hidden="true">&#9634;</div>
-            <span class="stat-label">Inventario</span>
-            <div class="stat-value">—</div>
-            <div class="stat-meta">Módulo preparado para Fase 2</div>
+            <span class="stat-label">Total productos</span>
+            <div class="stat-value">@ViewBag.TotalProductos</div>
+            <div class="stat-meta">Productos registrados en catálogo</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="stat-card">
             <div class="stat-icon gold" aria-hidden="true">&#36;</div>
-            <span class="stat-label">Ventas del día</span>
-            <div class="stat-value">—</div>
-            <div class="stat-meta">Conexión de caja pendiente</div>
+            <span class="stat-label">Ventas del día (UTC)</span>
+            <div class="stat-value">$@(((decimal)ViewBag.VentasHoy).ToString("N2"))</div>
+            <div class="stat-meta">@ViewBag.TicketsHoy ticket(s) hoy</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="stat-card">
-            <div class="stat-icon slate" aria-hidden="true">&#9986;</div>
-            <span class="stat-label">Órdenes de desposte</span>
-            <div class="stat-value">—</div>
-            <div class="stat-meta">Flujo operativo por configurar</div>
+            <div class="stat-icon slate" aria-hidden="true">&#9888;</div>
+            <span class="stat-label">Alertas stock bajo</span>
+            <div class="stat-value">@ViewBag.AlertasStockBajo</div>
+            <div class="stat-meta">Productos en o bajo el mínimo</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="stat-card">
-            <div class="stat-icon burgundy" aria-hidden="true">&#9786;</div>
-            <span class="stat-label">Clientes activos</span>
-            <div class="stat-value">—</div>
-            <div class="stat-meta">Registro de clientes pendiente</div>
+            <div class="stat-icon burgundy" aria-hidden="true">&#10003;</div>
+            <span class="stat-label">Última venta (sesión)</span>
+            <div class="stat-value" style="font-size:1.1rem;">@(ultimaVenta != null ? ultimaVenta.NumeroComprobante : "—")</div>
+            <div class="stat-meta">
+                @if (ultimaVenta != null)
+                {
+                    <span>@ultimaVenta.Cliente?.Nombre · $@ultimaVenta.Total.ToString("N2")</span>
+                }
+                else
+                {
+                    <span>Sin ventas registradas en esta sesión</span>
+                }
+            </div>
         </div>
     </div>
 </div>
@@ -51,40 +61,21 @@
         <div class="lc-card h-100">
             <div class="lc-card-header">
                 <h2 class="lc-card-title">Estado de la solución</h2>
-                <span class="lc-badge">Fase 1</span>
+                <span class="lc-badge gold">Fase 1</span>
             </div>
             <div class="lc-card-body">
-                <p class="mb-3 text-muted">
-                    Base técnica inicial lista para continuar con el modelado del dominio y los módulos operativos.
-                </p>
+                <p class="mb-3 text-muted">Base funcional de Fase 1 implementada: dominio, inventario/kardex, compras, desposte, producción, clientes, ventas y reportes.</p>
                 <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Componente</th>
-                            <th>Estado</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>Componente</th><th>Estado</th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>Solución .NET 10 (Web / ETL / IA)</td>
-                            <td><span class="lc-badge gold">Configurado</span></td>
-                        </tr>
-                        <tr>
-                            <td>PostgreSQL + EF Core (Npgsql)</td>
-                            <td><span class="lc-badge gold">Configurado</span></td>
-                        </tr>
-                        <tr>
-                            <td>ASP.NET Core Identity (roles y acceso privado)</td>
-                            <td><span class="lc-badge gold">Configurado</span></td>
-                        </tr>
-                        <tr>
-                            <td>Sesión de usuario (carrito, sucursal, borradores)</td>
-                            <td><span class="lc-badge gold">Configurado</span></td>
-                        </tr>
-                        <tr>
-                            <td>Módulos de negocio (Inventario, Ventas, Desposte)</td>
-                            <td><span class="lc-badge">Pendiente</span></td>
-                        </tr>
+                        <tr><td>Solución .NET 10 (Web / ETL / IA)</td><td><span class="lc-badge gold">Configurado</span></td></tr>
+                        <tr><td>PostgreSQL + EF Core (Npgsql) / Migraciones Code First</td><td><span class="lc-badge gold">Configurado</span></td></tr>
+                        <tr><td>ASP.NET Core Identity (roles y acceso privado)</td><td><span class="lc-badge gold">Configurado</span></td></tr>
+                        <tr><td>Inventario 3 bodegas + Kardex</td><td><span class="lc-badge gold">Operativo</span></td></tr>
+                        <tr><td>Compras y Desposte (transaccional)</td><td><span class="lc-badge gold">Operativo</span></td></tr>
+                        <tr><td>Producción por recetas y lotes</td><td><span class="lc-badge gold">Operativo</span></td></tr>
+                        <tr><td>Ventas (regla $50) + Clientes</td><td><span class="lc-badge gold">Operativo</span></td></tr>
+                        <tr><td>Reportes PDF / Excel / CSV</td><td><span class="lc-badge gold">Operativo</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -94,16 +85,19 @@
     <div class="col-12 col-lg-5">
         <div class="lc-card h-100">
             <div class="lc-card-header">
-                <h2 class="lc-card-title">Próximos pasos</h2>
+                <h2 class="lc-card-title">Accesos rápidos</h2>
             </div>
-            <div class="lc-card-body">
-                <ul class="mb-0" style="padding-left: 18px; line-height: 1.9;">
-                    <li>Modelar entidades del dominio (productos, sucursales, lotes, movimientos).</li>
-                    <li>Configurar la conexión PostgreSQL por <code>user-secrets</code> (red local / Tailscale).</li>
-                    <li>Aplicar migraciones y validar el seed de roles/administrador.</li>
-                    <li>Implementar CRUD de inventario y flujo de compras.</li>
-                    <li>Integrar el módulo IA de recomendación de desposte (Fase 3).</li>
-                </ul>
+            <div class="lc-card-body d-grid gap-2">
+                <a class="btn btn-outline-primary" asp-controller="Ventas" asp-action="Create">Nueva venta</a>
+                <a class="btn btn-outline-primary" asp-controller="Compras" asp-action="Create">Registrar compra</a>
+                <a class="btn btn-outline-primary" asp-controller="Despostes" asp-action="Create">Registrar desposte</a>
+                <a class="btn btn-outline-primary" asp-controller="Produccion" asp-action="CrearLote">Registrar lote de producción</a>
+                <a class="btn btn-outline-secondary" asp-controller="Inventario" asp-action="Index">Ver inventario</a>
+                <a class="btn btn-outline-secondary" asp-controller="Reportes" asp-action="Index">Ver reportes</a>
+                @if (ultimaVenta != null)
+                {
+                    <a class="btn btn-outline-secondary" asp-controller="Ventas" asp-action="Comprobante" asp-route-id="@ultimaVenta.Id">Ver última venta (sesión)</a>
+                }
             </div>
         </div>
     </div>

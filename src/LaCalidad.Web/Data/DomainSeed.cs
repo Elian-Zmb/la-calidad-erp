@@ -138,5 +138,62 @@ public static class DomainSeed
         await EnsureInventarioAsync("CER-COSTI", TipoBodega.Venta, 45m);
         await EnsureInventarioAsync("POL-PECH", TipoBodega.Venta, 80m);
         await EnsureInventarioAsync("DER-LONG", TipoBodega.Venta, 25m);
+        // Insumo disponible en bodega de Producción para la receta de ejemplo
+        await EnsureInventarioAsync("CER-COSTI", TipoBodega.Produccion, 30m);
+
+        // Clientes
+        if (!await context.Clientes.AnyAsync(c => c.Identificacion == "9999999999999"))
+        {
+            context.Clientes.Add(new Cliente
+            {
+                Identificacion = "9999999999999",
+                Nombre = "Consumidor Final",
+                TipoCliente = TipoCliente.Minorista,
+                EsConsumidorFinal = true,
+                Activo = true
+            });
+        }
+        if (!await context.Clientes.AnyAsync(c => c.Identificacion == "1790011122001"))
+        {
+            context.Clientes.Add(new Cliente
+            {
+                Identificacion = "1790011122001",
+                Nombre = "Restaurante El Asadero",
+                TipoCliente = TipoCliente.Mayorista,
+                Telefono = "0987654321",
+                Direccion = "Santo Domingo",
+                EsConsumidorFinal = false,
+                Activo = true
+            });
+        }
+        await context.SaveChangesAsync();
+
+        // Receta inicial de ejemplo
+        var productoTerminado = await context.Productos.FirstOrDefaultAsync(p => p.Codigo == "DER-LONG");
+        var insumo = await context.Productos.FirstOrDefaultAsync(p => p.Codigo == "CER-COSTI");
+        if (productoTerminado != null && insumo != null)
+        {
+            var receta = await context.Recetas
+                .Include(r => r.Detalles)
+                .FirstOrDefaultAsync(r => r.Nombre == "Receta Longaniza Especial");
+            if (receta is null)
+            {
+                receta = new Receta
+                {
+                    Nombre = "Receta Longaniza Especial",
+                    ProductoTerminadoId = productoTerminado.Id,
+                    RendimientoEsperado = 10.000m,
+                    Activa = true,
+                    Observaciones = "Receta base de ejemplo para producción de longaniza."
+                };
+                receta.Detalles.Add(new DetalleReceta
+                {
+                    ProductoInsumoId = insumo.Id,
+                    CantidadRequerida = 12.000m
+                });
+                context.Recetas.Add(receta);
+                await context.SaveChangesAsync();
+            }
+        }
     }
 }

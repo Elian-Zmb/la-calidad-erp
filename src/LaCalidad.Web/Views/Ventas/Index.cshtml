@@ -1,0 +1,49 @@
+@model IEnumerable<LaCalidad.Web.Models.Venta>
+@{
+    ViewData["Title"] = "Ventas";
+    int page = (int)(ViewBag.Page ?? 1);
+    int totalPages = (int)(ViewBag.TotalPages ?? 1);
+    int total = (int)(ViewBag.Total ?? 0);
+}
+<div class="page-header d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div><h1 class="page-title">Ventas / Caja</h1><p class="page-subtitle">Registro de ventas por sucursal activa.</p></div>
+    <a class="btn btn-primary" asp-action="Create">Nueva venta</a>
+</div>
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card"><span class="stat-label">Tickets (período)</span><div class="stat-value">@ViewBag.CantidadTickets</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><span class="stat-label">Total período</span><div class="stat-value accent">$@(((decimal)ViewBag.TotalPeriodo).ToString("N2"))</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><span class="stat-label">Ticket promedio</span><div class="stat-value">$@(((decimal)ViewBag.TicketPromedio).ToString("N2"))</div></div></div>
+</div>
+
+<div class="lc-card mb-3"><div class="lc-card-body">
+<form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Desde</label><input type="date" name="desde" value="@ViewBag.Desde" class="form-control" /></div>
+    <div class="col-md-3"><label class="form-label">Hasta</label><input type="date" name="hasta" value="@ViewBag.Hasta" class="form-control" /></div>
+    <div class="col-md-4"><label class="form-label">Buscar (cliente / comprobante)</label><input name="q" value="@ViewBag.Query" class="form-control" /></div>
+    <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-outline-secondary" asp-action="Index">Limpiar</a></div>
+</form>
+</div></div>
+
+<div class="lc-card"><div class="lc-card-header"><h2 class="lc-card-title">Historial (@total)</h2></div>
+<div class="lc-card-body p-0"><div class="table-responsive"><table class="table">
+<thead><tr><th>Comprobante</th><th>Fecha (UTC)</th><th>Cliente</th><th>Total</th><th>Usuario</th><th></th></tr></thead>
+<tbody>
+@foreach (var v in Model) {
+<tr>
+    <td>@v.NumeroComprobante</td>
+    <td>@v.FechaUtc.ToString("yyyy-MM-dd HH:mm")</td>
+    <td>@v.Cliente?.Nombre</td>
+    <td>$@v.Total.ToString("N2")</td>
+    <td>@v.UsuarioEmail</td>
+    <td class="text-nowrap">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@v.Id">Ver</a>
+        <a class="btn btn-sm btn-outline-primary" asp-action="Comprobante" asp-route-id="@v.Id">Comprobante</a>
+    </td>
+</tr>
+}
+</tbody></table></div></div></div>
+@if (totalPages > 1) {
+<nav class="mt-3"><ul class="pagination">@for(int i=1;i<=totalPages;i++){<li class="page-item @(i==page?"active":"")"><a class="page-link" asp-action="Index" asp-route-desde="@ViewBag.Desde" asp-route-hasta="@ViewBag.Hasta" asp-route-q="@ViewBag.Query" asp-route-page="@i">@i</a></li>}</ul></nav>
+}

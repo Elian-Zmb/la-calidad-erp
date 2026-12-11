@@ -1,0 +1,37 @@
+@model LaCalidad.Web.Models.LoteProduccion
+@{ ViewData["Title"] = "Nuevo lote de producción"; }
+<div class="page-header"><h1 class="page-title">Nuevo lote de producción</h1><p class="page-subtitle">Valida insumos en bodega Producción, descuenta stock, ingresa producto terminado a Venta y registra Kardex.</p></div>
+<div class="lc-card"><div class="lc-card-body">
+<form asp-action="CrearLote" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="CodigoLote" class="form-label"></label>
+            <input asp-for="CodigoLote" class="form-control" />
+            <span asp-validation-for="CodigoLote" class="text-danger"></span>
+        </div>
+        <div class="col-md-5">
+            <label asp-for="RecetaId" class="form-label"></label>
+            <select asp-for="RecetaId" class="form-select" asp-items="ViewBag.Recetas"></select>
+            <span asp-validation-for="RecetaId" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="FactorEscala" class="form-label"></label>
+            <input asp-for="FactorEscala" class="form-control" type="number" step="0.001" min="0.001" />
+            <span asp-validation-for="FactorEscala" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Observaciones" class="form-label"></label>
+            <input asp-for="Observaciones" class="form-control" />
+        </div>
+    </div>
+    <div class="alert alert-info mt-3 mb-0">
+        La cantidad producida se calcula como <strong>RendimientoEsperado × FactorEscala</strong>. El costo unitario se estima con el último costo de compra de cada insumo.
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Registrar lote</button>
+        <a asp-action="Lotes" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

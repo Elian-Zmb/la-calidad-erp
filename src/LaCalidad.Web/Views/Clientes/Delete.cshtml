@@ -1,0 +1,11 @@
+@model LaCalidad.Web.Models.Cliente
+@{ ViewData["Title"] = "Eliminar cliente"; }
+<div class="page-header"><h1 class="page-title">Eliminar cliente</h1><p class="page-subtitle">Confirma la eliminación.</p></div>
+<div class="lc-card"><div class="lc-card-body">
+    <p>¿Eliminar al cliente <strong>@Model.Nombre</strong> (@Model.Identificacion)?</p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button class="btn btn-danger" type="submit">Eliminar</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </form>
+</div></div>

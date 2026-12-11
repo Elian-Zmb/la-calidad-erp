@@ -47,6 +47,51 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.ToTable("Categorias");
                 });
 
+            modelBuilder.Entity("LaCalidad.Web.Models.Cliente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<bool>("EsConsumidorFinal")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Identificacion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("TipoCliente")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Identificacion")
+                        .IsUnique();
+
+                    b.HasIndex("Nombre");
+
+                    b.ToTable("Clientes");
+                });
+
             modelBuilder.Entity("LaCalidad.Web.Models.Compra", b =>
                 {
                     b.Property<int>("Id")
@@ -199,6 +244,72 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.ToTable("DetallesDesposte");
                 });
 
+            modelBuilder.Entity("LaCalidad.Web.Models.DetalleReceta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CantidadRequerida")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("ProductoInsumoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RecetaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoInsumoId");
+
+                    b.HasIndex("RecetaId");
+
+                    b.ToTable("DetallesReceta");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.DetalleVenta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("DescripcionServicio")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("VentaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("DetallesVenta");
+                });
+
             modelBuilder.Entity("LaCalidad.Web.Models.Inventario", b =>
                 {
                     b.Property<int>("Id")
@@ -231,6 +342,64 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                         .IsUnique();
 
                     b.ToTable("Inventarios");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.LoteProduccion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CantidadProducida")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CodigoLote")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<decimal>("CostoTotalEstimado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CostoUnitario")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FactorEscala")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("RecetaId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SucursalId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UsuarioEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodigoLote")
+                        .IsUnique();
+
+                    b.HasIndex("RecetaId");
+
+                    b.HasIndex("SucursalId", "FechaUtc");
+
+                    b.ToTable("LotesProduccion");
                 });
 
             modelBuilder.Entity("LaCalidad.Web.Models.MovimientoInventario", b =>
@@ -381,6 +550,40 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.ToTable("Proveedores");
                 });
 
+            modelBuilder.Entity("LaCalidad.Web.Models.Receta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("ProductoTerminadoId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("RendimientoEsperado")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoTerminadoId");
+
+                    b.ToTable("Recetas");
+                });
+
             modelBuilder.Entity("LaCalidad.Web.Models.Sucursal", b =>
                 {
                     b.Property<int>("Id")
@@ -408,6 +611,52 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.HasKey("Id");
 
                     b.ToTable("Sucursales");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.Venta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NumeroComprobante")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("SucursalId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UsuarioEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NumeroComprobante")
+                        .IsUnique();
+
+                    b.HasIndex("ClienteId", "FechaUtc");
+
+                    b.HasIndex("SucursalId", "FechaUtc");
+
+                    b.ToTable("Ventas");
                 });
 
             modelBuilder.Entity("LaCalidad.Web.Models.Compra", b =>
@@ -486,6 +735,43 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.Navigation("ProductoDestino");
                 });
 
+            modelBuilder.Entity("LaCalidad.Web.Models.DetalleReceta", b =>
+                {
+                    b.HasOne("LaCalidad.Web.Models.Producto", "ProductoInsumo")
+                        .WithMany()
+                        .HasForeignKey("ProductoInsumoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LaCalidad.Web.Models.Receta", "Receta")
+                        .WithMany("Detalles")
+                        .HasForeignKey("RecetaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductoInsumo");
+
+                    b.Navigation("Receta");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.DetalleVenta", b =>
+                {
+                    b.HasOne("LaCalidad.Web.Models.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LaCalidad.Web.Models.Venta", "Venta")
+                        .WithMany("Detalles")
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Producto");
+
+                    b.Navigation("Venta");
+                });
+
             modelBuilder.Entity("LaCalidad.Web.Models.Inventario", b =>
                 {
                     b.HasOne("LaCalidad.Web.Models.Producto", "Producto")
@@ -501,6 +787,25 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                         .IsRequired();
 
                     b.Navigation("Producto");
+
+                    b.Navigation("Sucursal");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.LoteProduccion", b =>
+                {
+                    b.HasOne("LaCalidad.Web.Models.Receta", "Receta")
+                        .WithMany("Lotes")
+                        .HasForeignKey("RecetaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LaCalidad.Web.Models.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Receta");
 
                     b.Navigation("Sucursal");
                 });
@@ -535,9 +840,44 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.Navigation("Categoria");
                 });
 
+            modelBuilder.Entity("LaCalidad.Web.Models.Receta", b =>
+                {
+                    b.HasOne("LaCalidad.Web.Models.Producto", "ProductoTerminado")
+                        .WithMany()
+                        .HasForeignKey("ProductoTerminadoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductoTerminado");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.Venta", b =>
+                {
+                    b.HasOne("LaCalidad.Web.Models.Cliente", "Cliente")
+                        .WithMany("Ventas")
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LaCalidad.Web.Models.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Sucursal");
+                });
+
             modelBuilder.Entity("LaCalidad.Web.Models.Categoria", b =>
                 {
                     b.Navigation("Productos");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.Cliente", b =>
+                {
+                    b.Navigation("Ventas");
                 });
 
             modelBuilder.Entity("LaCalidad.Web.Models.Compra", b =>
@@ -568,6 +908,13 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.Navigation("Compras");
                 });
 
+            modelBuilder.Entity("LaCalidad.Web.Models.Receta", b =>
+                {
+                    b.Navigation("Detalles");
+
+                    b.Navigation("Lotes");
+                });
+
             modelBuilder.Entity("LaCalidad.Web.Models.Sucursal", b =>
                 {
                     b.Navigation("Compras");
@@ -577,6 +924,11 @@ namespace LaCalidad.Web.Data.Migrations.Domain
                     b.Navigation("Inventarios");
 
                     b.Navigation("MovimientosInventario");
+                });
+
+            modelBuilder.Entity("LaCalidad.Web.Models.Venta", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 #pragma warning restore 612, 618
         }

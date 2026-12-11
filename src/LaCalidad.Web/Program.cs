@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using LaCalidad.Web.Data;
 using LaCalidad.Web.Security;
 using LaCalidad.Web.Services;
+using QuestPDF.Infrastructure;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 

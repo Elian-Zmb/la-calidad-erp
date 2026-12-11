@@ -1,0 +1,82 @@
+@model LaCalidad.Web.Controllers.ReporteFiltroVm
+@using LaCalidad.Web.Models
+@{
+    ViewData["Title"] = "Reportes";
+    bool esAdmin = User.IsInRole("Administrador");
+    bool esCajero = User.IsInRole("CajeroVendedor");
+    bool esBodega = User.IsInRole("BodegueroProduccion");
+    bool puedeVentas = esAdmin || esCajero;
+    bool puedeOperativos = esAdmin || esBodega;
+    var r = Model.Resultado;
+}
+<div class="page-header d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+        <h1 class="page-title">Reportes</h1>
+        <p class="page-subtitle">Consultas y exportación (PDF, Excel, CSV).</p>
+    </div>
+</div>
+
+<div class="lc-card mb-3"><div class="lc-card-body">
+<form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+        <label class="form-label">Reporte</label>
+        <select name="reporte" class="form-select">
+            @if (puedeVentas) { <option value="ventas" selected="@(Model.Reporte=="ventas")">1. Ventas por período</option> }
+            @if (puedeOperativos) { <option value="inventario" selected="@(Model.Reporte=="inventario")">2. Inventario actual / stock bajo</option> }
+            @if (puedeOperativos) { <option value="despostes" selected="@(Model.Reporte=="despostes")">3. Despostes y % merma</option> }
+            @if (puedeOperativos) { <option value="produccion" selected="@(Model.Reporte=="produccion")">4. Producción y costos por lote</option> }
+            @if (puedeOperativos) { <option value="kardex" selected="@(Model.Reporte=="kardex")">5. Kardex por período</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><label class="form-label">Desde</label><input type="date" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label">Hasta</label><input type="date" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-3"><label class="form-label">Sucursal</label>
+        <select name="sucursalId" class="form-select" asp-items="Model.Sucursales"><option value="">Todas</option></select>
+    </div>
+    <div class="col-md-2"><label class="form-label">Bodega</label>
+        <select name="bodega" class="form-select">
+            <option value="">Todas</option>
+            @foreach (TipoBodega b in Enum.GetValues(typeof(TipoBodega))) { <option value="@b" selected="@(Model.Bodega==b)">@b</option> }
+        </select>
+    </div>
+    <div class="col-12 d-flex gap-2 mt-2">
+        <button type="submit" class="btn btn-primary">Consultar</button>
+        <a class="btn btn-outline-secondary" asp-action="Exportar" asp-route-reporte="@Model.Reporte" asp-route-formato="pdf" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")" asp-route-sucursalId="@Model.SucursalId" asp-route-bodega="@Model.Bodega">Exportar PDF</a>
+        <a class="btn btn-outline-secondary" asp-action="Exportar" asp-route-reporte="@Model.Reporte" asp-route-formato="xlsx" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")" asp-route-sucursalId="@Model.SucursalId" asp-route-bodega="@Model.Bodega">Exportar Excel</a>
+        <a class="btn btn-outline-secondary" asp-action="Exportar" asp-route-reporte="@Model.Reporte" asp-route-formato="csv" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")" asp-route-sucursalId="@Model.SucursalId" asp-route-bodega="@Model.Bodega">Exportar CSV</a>
+    </div>
+</form>
+</div></div>
+
+@if (r != null)
+{
+    <div class="lc-card mb-3"><div class="lc-card-body">
+        <h2 class="lc-card-title">@r.Titulo</h2>
+        <p class="text-muted mb-3">@r.Subtitulo</p>
+        <div class="row g-3">
+            @foreach (var kv in r.Resumen)
+            {
+                <div class="col-md-3"><div class="stat-card"><span class="stat-label">@kv.Key</span><div class="stat-value">@kv.Value</div></div></div>
+            }
+        </div>
+    </div></div>
+
+    @foreach (var t in r.Tablas)
+    {
+        <div class="lc-card mb-3">
+            <div class="lc-card-header"><h3 class="lc-card-title">@t.Titulo (@t.Filas.Count)</h3></div>
+            <div class="lc-card-body p-0"><div class="table-responsive"><table class="table">
+                <thead><tr>@foreach (var c in t.Columnas) { <th>@c</th> }</tr></thead>
+                <tbody>
+                @if (t.Filas.Count == 0) { <tr><td colspan="@t.Columnas.Length" class="text-muted p-3">Sin datos para los filtros seleccionados.</td></tr> }
+                @foreach (var fila in t.Filas.Take(300))
+                {
+                    <tr>@foreach (var cell in fila) { <td>@cell</td> }</tr>
+                }
+                </tbody>
+            </table></div>
+            @if (t.Filas.Count > 300) { <div class="p-2 text-muted">Mostrando 300 de @t.Filas.Count filas. Use Exportar para el detalle completo.</div> }
+            </div>
+        </div>
+    }
+}

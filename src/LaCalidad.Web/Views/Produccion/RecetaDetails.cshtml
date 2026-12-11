@@ -1,0 +1,18 @@
+@model LaCalidad.Web.Models.Receta
+@{ ViewData["Title"] = "Detalle de receta"; }
+<div class="page-header d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div><h1 class="page-title">@Model.Nombre</h1><p class="page-subtitle">Producto terminado: @Model.ProductoTerminado?.Nombre</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Recetas">Volver</a>
+</div>
+<div class="lc-card mb-3"><div class="lc-card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">Producto terminado</dt><dd class="col-sm-9">@Model.ProductoTerminado?.Nombre</dd>
+    <dt class="col-sm-3">Rendimiento esperado</dt><dd class="col-sm-9">@Model.RendimientoEsperado.ToString("N3")</dd>
+    <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">@(Model.Activa ? "Activa" : "Inactiva")</dd>
+    <dt class="col-sm-3">Observaciones</dt><dd class="col-sm-9">@Model.Observaciones</dd>
+</dl></div></div>
+<div class="lc-card"><div class="lc-card-header"><h2 class="lc-card-title">Insumos</h2></div>
+<div class="lc-card-body p-0"><div class="table-responsive"><table class="table"><thead><tr><th>Insumo</th><th>Cantidad requerida</th></tr></thead><tbody>
+@foreach (var d in Model.Detalles) {
+<tr><td>@d.ProductoInsumo?.Nombre</td><td>@d.CantidadRequerida.ToString("N3") @d.ProductoInsumo?.UnidadMedida</td></tr>
+}
+</tbody></table></div></div></div>
