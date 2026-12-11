@@ -1,0 +1,89 @@
+@model LaCalidad.Web.Controllers.CrearFichaTecnicaViewModel
+@{
+    ViewData["Title"] = "Nueva ficha técnica";
+}
+
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <p class="page-kicker mb-1">MongoDB · Fichas Técnicas de Producción</p>
+        <h1 class="page-title mb-1">Nueva ficha técnica</h1>
+        <p class="text-muted mb-0">Registra parámetros de proceso y control de calidad vinculados a un lote/receta (referencia cruzada por ID PostgreSQL).</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver a analítica</a>
+</div>
+
+<div class="card-soft p-4">
+    <form asp-action="CrearFichaTecnica" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="LoteProduccionId" class="form-label">Lote de producción (PostgreSQL)</label>
+                <select asp-for="LoteProduccionId" class="form-select" asp-items="ViewBag.Lotes">
+                    <option value="">-- Sin lote (solo receta/manual) --</option>
+                </select>
+                <div class="form-text">Al seleccionar un lote, la receta/código se toman del lote.</div>
+                <span asp-validation-for="LoteProduccionId" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="RecetaId" class="form-label">RecetaId (PG)</label>
+                <input asp-for="RecetaId" class="form-control" type="number" min="0" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="CodigoLote" class="form-label">Código lote</label>
+                <input asp-for="CodigoLote" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="NombreReceta" class="form-label">Nombre receta</label>
+                <input asp-for="NombreReceta" class="form-control" />
+                <span asp-validation-for="NombreReceta" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="IngredientesAdicionalesTexto" class="form-label">Ingredientes adicionales</label>
+                <textarea asp-for="IngredientesAdicionalesTexto" class="form-control" rows="2" placeholder="Ej: ajo, paprika, sal rosada (separados por coma o línea)"></textarea>
+            </div>
+
+            <div class="col-12"><hr /></div>
+            <div class="col-12">
+                <h5 class="mb-2">Parámetros de proceso</h5>
+                <label asp-for="ParametrosProcesoTexto" class="form-label">Parámetros (una línea por parámetro: <code>Clave: Valor</code>)</label>
+                <textarea asp-for="ParametrosProcesoTexto" class="form-control" rows="5" placeholder="Temperatura: 75°C&#10;Tiempo ahumado: 4h&#10;Humedad: 60%"></textarea>
+            </div>
+
+            <div class="col-12"><hr /></div>
+            <div class="col-12"><h5 class="mb-2">Control de calidad</h5></div>
+            <div class="col-md-3">
+                <label asp-for="Color" class="form-label">Color</label>
+                <input asp-for="Color" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Textura" class="form-label">Textura</label>
+                <input asp-for="Textura" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Olor" class="form-label">Olor</label>
+                <input asp-for="Olor" class="form-control" />
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="Aprobado" class="form-check-input" />
+                    <label asp-for="Aprobado" class="form-check-label">Aprobado</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <label asp-for="ObservacionesCalidad" class="form-label">Observaciones de calidad</label>
+                <textarea asp-for="ObservacionesCalidad" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar ficha en MongoDB</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

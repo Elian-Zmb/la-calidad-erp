@@ -1,0 +1,196 @@
+@model LaCalidad.Web.Controllers.AnaliticaNoSqlViewModel
+@{
+    ViewData["Title"] = "Analítica NoSQL";
+}
+
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <p class="page-kicker mb-1">Persistencia Políglota · MongoDB</p>
+        <h1 class="page-title mb-1">Analítica NoSQL</h1>
+        <p class="text-muted mb-0">4 pipelines de Aggregation Framework sobre auditoría, snapshots, alertas y control de calidad.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" asp-action="CrearFichaTecnica">+ Nueva ficha técnica</a>
+    </div>
+</div>
+
+@if (!Model.MongoConfigurado)
+{
+    <div class="alert alert-warning">MongoDB no está configurado. Configure <code>MongoDb:ConnectionString</code> en user-secrets para habilitar la persistencia y analítica NoSQL.</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card-soft p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Desde (auditoría)</label>
+            <input type="date" name="desde" class="form-control" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Hasta (auditoría)</label>
+            <input type="date" name="hasta" class="form-control" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-3">
+            <div class="form-check mt-4">
+                <input class="form-check-input" type="checkbox" name="soloNoResueltas" value="true" id="soloNoResueltas" @(Model.SoloNoResueltas ? "checked" : "") />
+                <label class="form-check-label" for="soloNoResueltas">Solo alertas no resueltas</label>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-outline-primary w-100">Aplicar filtros</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card-soft p-3 h-100">
+            <h5 class="mb-1">1) Actividad de auditoría por usuario y entidad</h5>
+            <p class="text-muted small mb-3">Pipeline: <code>$match</code> (fechas) → <code>$group</code> (UsuarioEmail+Entidad) → <code>$sort</code>.</p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Usuario</th><th>Entidad</th><th class="text-end">Acciones</th></tr></thead>
+                    <tbody>
+                    @if (Model.Auditoria.Any())
+                    {
+                        foreach (var item in Model.Auditoria)
+                        {
+                            <tr><td>@item.UsuarioEmail</td><td>@item.Entidad</td><td class="text-end">@item.TotalAcciones</td></tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="3" class="text-muted">Sin datos.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card-soft p-3 h-100">
+            <h5 class="mb-1">2) Top productos/servicios desde snapshots</h5>
+            <p class="text-muted small mb-3">Pipeline: <code>$unwind</code> Detalles → <code>$group</code> (Cantidad/Subtotal) → <code>$sort</code> → <code>$limit 10</code>.</p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Descripción</th><th class="text-end">Cantidad</th><th class="text-end">Ingreso</th></tr></thead>
+                    <tbody>
+                    @if (Model.TopProductos.Any())
+                    {
+                        foreach (var item in Model.TopProductos)
+                        {
+                            <tr><td>@item.Descripcion</td><td class="text-end">@item.CantidadTotal.ToString("N3")</td><td class="text-end">$@item.IngresoTotal.ToString("N2")</td></tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="3" class="text-muted">Sin datos.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card-soft p-3 h-100">
+            <h5 class="mb-1">3) Resumen de alertas operativas</h5>
+            <p class="text-muted small mb-3">Pipeline: <code>$match</code> (opc. no resueltas) → <code>$group</code> (Tipo+Severidad) → <code>$sort</code>.</p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Tipo</th><th>Severidad</th><th class="text-end">Total</th><th class="text-end">Prom. valor</th></tr></thead>
+                    <tbody>
+                    @if (Model.ResumenAlertas.Any())
+                    {
+                        foreach (var item in Model.ResumenAlertas)
+                        {
+                            <tr><td>@item.TipoAlerta</td><td>@item.Severidad</td><td class="text-end">@item.Total</td><td class="text-end">@item.PromedioValorDetectado.ToString("N2")</td></tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="4" class="text-muted">Sin datos.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card-soft p-3 h-100">
+            <h5 class="mb-1">4) Control de calidad en fichas técnicas</h5>
+            <p class="text-muted small mb-3">Pipeline: <code>$group</code> por NombreReceta (total, aprobadas, tasa) → <code>$sort</code>.</p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Receta</th><th class="text-end">Fichas</th><th class="text-end">Aprobadas</th><th class="text-end">Tasa</th></tr></thead>
+                    <tbody>
+                    @if (Model.ControlCalidad.Any())
+                    {
+                        foreach (var item in Model.ControlCalidad)
+                        {
+                            <tr><td>@item.NombreReceta</td><td class="text-end">@item.TotalFichas</td><td class="text-end">@item.Aprobadas</td><td class="text-end">@item.TasaAprobacion.ToString("N1")%</td></tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="4" class="text-muted">Sin datos.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-soft p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h5 class="mb-1">Alertas operativas recientes</h5>
+            <p class="text-muted small mb-0">Origen MongoDB. Puede marcar alertas como resueltas.</p>
+        </div>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="CrearFichaTecnica">Registrar ficha técnica de lote</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Fecha (UTC)</th><th>Tipo</th><th>Severidad</th><th>Origen</th><th>Mensaje</th><th class="text-end">Valor / Umbral</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.AlertasRecientes.Any())
+            {
+                foreach (var a in Model.AlertasRecientes)
+                {
+                    <tr>
+                        <td>@a.FechaUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@a.TipoAlerta</td>
+                        <td><span class="badge @(a.Severidad == "Critical" ? "bg-danger" : a.Severidad == "Warning" ? "bg-warning text-dark" : "bg-secondary")">@a.Severidad</span></td>
+                        <td>@a.EntidadOrigen #@a.EntidadId</td>
+                        <td>@a.Mensaje</td>
+                        <td class="text-end">@a.ValorDetectado.ToString("N2") / @a.UmbralEsperado.ToString("N2")</td>
+                        <td>@(a.Resuelta ? "Resuelta" : "Pendiente")</td>
+                        <td class="text-end">
+                            @if (!a.Resuelta && !string.IsNullOrWhiteSpace(a.Id))
+                            {
+                                <form asp-action="ResolverAlerta" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@a.Id" />
+                                    <input type="hidden" name="soloNoResueltas" value="@Model.SoloNoResueltas.ToString().ToLower()" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Resolver</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="8" class="text-muted">Sin alertas registradas.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

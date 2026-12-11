@@ -1,6 +1,8 @@
 using LaCalidad.Web.Data;
 using LaCalidad.Web.Models;
+using LaCalidad.Web.Models.Mongo;
 using LaCalidad.Web.Services;
+using LaCalidad.Web.Services.Mongo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,11 +15,13 @@ public class DespostesController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IUserSessionService _session;
+    private readonly IMongoPersistenciaService _mongo;
 
-    public DespostesController(ApplicationDbContext context, IUserSessionService session)
+    public DespostesController(ApplicationDbContext context, IUserSessionService session, IMongoPersistenciaService mongo)
     {
         _context = context;
         _session = session;
+        _mongo = mongo;
     }
 
     public async Task<IActionResult> Index(int page = 1)
@@ -177,6 +181,44 @@ public class DespostesController : Controller
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
+
+            var porcentajeMerma = desposte.PesoOrigen > 0 ? (desposte.PesoMerma / desposte.PesoOrigen) * 100m : 0m;
+
+            await _mongo.RegistrarLogAsync(new LogAuditoriaDoc
+            {
+                Entidad = "Desposte",
+                EntidadId = desposte.Id,
+                Accion = "Crear",
+                SucursalId = desposte.SucursalId,
+                UsuarioEmail = desposte.UsuarioEmail,
+                FechaUtc = DateTime.UtcNow,
+                Resumen = $"Desposte #{desposte.Id} registrado. Merma {desposte.PesoMerma:N3} ({porcentajeMerma:N2}%).",
+                Metadatos = new Dictionary<string, string>
+                {
+                    ["ProductoOrigenId"] = desposte.ProductoOrigenId.ToString(),
+                    ["PesoOrigen"] = desposte.PesoOrigen.ToString("0.###"),
+                    ["PesoMerma"] = desposte.PesoMerma.ToString("0.###"),
+                    ["PorcentajeMerma"] = porcentajeMerma.ToString("0.##")
+                }
+            });
+
+            if (porcentajeMerma > 15m)
+            {
+                await _mongo.RegistrarAlertaAsync(new AlertaMetricaOperativaDoc
+                {
+                    SucursalId = desposte.SucursalId,
+                    TipoAlerta = "MermaAlta",
+                    Severidad = "Warning",
+                    EntidadOrigen = "Desposte",
+                    EntidadId = desposte.Id,
+                    Mensaje = $"Merma alta en desposte #{desposte.Id}: {porcentajeMerma:N2}% (umbral 15%).",
+                    ValorDetectado = Math.Round(porcentajeMerma, 2),
+                    UmbralEsperado = 15m,
+                    Resuelta = false,
+                    FechaUtc = DateTime.UtcNow
+                });
+            }
+
             TempData["Success"] = $"Desposte #{desposte.Id} registrado. Merma: {desposte.PesoMerma:N3}.";
             return RedirectToAction(nameof(Index));
         }

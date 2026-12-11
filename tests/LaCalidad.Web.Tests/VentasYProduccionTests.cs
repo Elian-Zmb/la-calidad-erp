@@ -87,7 +87,8 @@ public class VentasYProduccionTests
         db.SaveChanges();
 
         var session = new FakeSessionService { SucursalActivaId = sucursal.Id };
-        var controller = new ProduccionController(db, session);
+        var mongo = new FakeMongoPersistenciaService();
+        var controller = new ProduccionController(db, session, mongo);
         AttachController(controller);
 
         var lote = new LoteProduccion
@@ -146,7 +147,8 @@ public class VentasYProduccionTests
         db.SaveChanges();
 
         var session = new FakeSessionService { SucursalActivaId = sucursal.Id };
-        var controller = new VentasController(db, session);
+        var mongo = new FakeMongoPersistenciaService();
+        var controller = new VentasController(db, session, mongo);
         AttachController(controller);
 
         var venta = new Venta
@@ -183,7 +185,8 @@ public class VentasYProduccionTests
         db.SaveChanges();
 
         var session = new FakeSessionService { SucursalActivaId = sucursal.Id };
-        var controller = new VentasController(db, session);
+        var mongo = new FakeMongoPersistenciaService();
+        var controller = new VentasController(db, session, mongo);
         AttachController(controller);
 
         var venta = new Venta
@@ -227,3 +230,4 @@ public class VentasYProduccionTests
         Assert.Equal(ventaDb.Id, session.UltimaVentaId);
     }
 }
+

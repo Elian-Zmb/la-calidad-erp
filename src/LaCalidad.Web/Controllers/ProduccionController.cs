@@ -1,6 +1,8 @@
 using LaCalidad.Web.Data;
 using LaCalidad.Web.Models;
+using LaCalidad.Web.Models.Mongo;
 using LaCalidad.Web.Services;
+using LaCalidad.Web.Services.Mongo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,11 +15,13 @@ public class ProduccionController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IUserSessionService _session;
+    private readonly IMongoPersistenciaService _mongo;
 
-    public ProduccionController(ApplicationDbContext context, IUserSessionService session)
+    public ProduccionController(ApplicationDbContext context, IUserSessionService session, IMongoPersistenciaService mongo)
     {
         _context = context;
         _session = session;
+        _mongo = mongo;
     }
 
     // ===== RECETAS =====
@@ -295,7 +299,26 @@ public class ProduccionController : Controller
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
-            TempData["Success"] = $"Lote {lote.CodigoLote} registrado. Costo unitario: ${lote.CostoUnitario:N2}.";
+
+            await _mongo.RegistrarLogAsync(new LogAuditoriaDoc
+            {
+                Entidad = "LoteProduccion",
+                EntidadId = lote.Id,
+                Accion = "Crear",
+                SucursalId = lote.SucursalId,
+                UsuarioEmail = lote.UsuarioEmail,
+                FechaUtc = DateTime.UtcNow,
+                Resumen = $"Lote {lote.CodigoLote} registrado. Receta {receta.Nombre}, cantidad {lote.CantidadProducida:N3}.",
+                Metadatos = new Dictionary<string, string>
+                {
+                    ["RecetaId"] = lote.RecetaId.ToString(),
+                    ["CodigoLote"] = lote.CodigoLote,
+                    ["CantidadProducida"] = lote.CantidadProducida.ToString("0.###"),
+                    ["CostoUnitario"] = lote.CostoUnitario.ToString("0.##")
+                }
+            });
+
+            TempData["Success"] = $"Lote {lote.CodigoLote} registrado. Costo unitario: ${lote.CostoUnitario:N2}. Puede registrar su ficha técnica en Analítica NoSQL.";
             return RedirectToAction(nameof(Lotes));
         }
         catch

@@ -52,6 +52,25 @@ dotnet user-secrets set "BootstrapAdmin:Password" "<PASSWORD_SEGURA>" --project 
 
 > Nota: cambia `<TU_PASSWORD>` y `<PASSWORD_SEGURA>` por valores reales. La contraseña del administrador debe cumplir las políticas de Identity (mayúscula, minúscula, número, símbolo y longitud mínima).
 
+### MongoDB (Persistencia Políglota / NoSQL)
+
+La conexión a MongoDB también se configura por dotnet user-secrets (la sección MongoDb en ppsettings.json deja ConnectionString vacía). Base de datos por defecto: la_calidad_nosql.
+
+#### Opción A - Red local (MongoDB en 192.168.0.10)
+
+`powershell
+dotnet user-secrets set "MongoDb:ConnectionString" "mongodb://192.168.0.10:27017" --project src/LaCalidad.Web/LaCalidad.Web.csproj
+dotnet user-secrets set "MongoDb:DatabaseName" "la_calidad_nosql" --project src/LaCalidad.Web/LaCalidad.Web.csproj
+`
+
+#### Opción B - Tailscale (MongoDB en 100.104.24.27)
+
+`powershell
+dotnet user-secrets set "MongoDb:ConnectionString" "mongodb://100.104.24.27:27017" --project src/LaCalidad.Web/LaCalidad.Web.csproj
+dotnet user-secrets set "MongoDb:DatabaseName" "la_calidad_nosql" --project src/LaCalidad.Web/LaCalidad.Web.csproj
+`
+
+> Si MongoDB usa autenticación, incluir credenciales en la cadena (ej. mongodb://usuario:password@host:27017/?authSource=admin). Si la cadena está vacía o Mongo no responde, la app continúa funcionando (persistencia NoSQL resiliente con warning en logs).
 ## Migraciones EF Core (Identity)
 
 La migración inicial ya fue generada. Para aplicarla a la base de datos configurada en user-secrets:
@@ -87,3 +106,4 @@ dotnet run --project src/LaCalidad.Web/LaCalidad.Web.csproj
 - `UltimaVentaId`
 
 La sesión usa `DistributedMemoryCache` con `IdleTimeout` de 30 minutos, cookie `HttpOnly` y `IsEssential`.
+

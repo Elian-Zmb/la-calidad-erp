@@ -1,6 +1,8 @@
 using LaCalidad.Web.Data;
 using LaCalidad.Web.Models;
+using LaCalidad.Web.Models.Mongo;
 using LaCalidad.Web.Services;
+using LaCalidad.Web.Services.Mongo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,11 +15,13 @@ public class ComprasController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IUserSessionService _session;
+    private readonly IMongoPersistenciaService _mongo;
 
-    public ComprasController(ApplicationDbContext context, IUserSessionService session)
+    public ComprasController(ApplicationDbContext context, IUserSessionService session, IMongoPersistenciaService mongo)
     {
         _context = context;
         _session = session;
+        _mongo = mongo;
     }
 
     public async Task<IActionResult> Index(int page = 1)
@@ -149,6 +153,24 @@ public class ComprasController : Controller
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
+
+            await _mongo.RegistrarLogAsync(new LogAuditoriaDoc
+            {
+                Entidad = "Compra",
+                EntidadId = compra.Id,
+                Accion = "Crear",
+                SucursalId = compra.SucursalId,
+                UsuarioEmail = compra.UsuarioEmail,
+                FechaUtc = DateTime.UtcNow,
+                Resumen = $"Compra #{compra.Id} registrada. Total {compra.Total:N2}.",
+                Metadatos = new Dictionary<string, string>
+                {
+                    ["ProveedorId"] = compra.ProveedorId.ToString(),
+                    ["NumeroComprobante"] = compra.NumeroComprobante ?? string.Empty,
+                    ["CantidadDetalles"] = compra.Detalles.Count.ToString()
+                }
+            });
+
             TempData["Success"] = $"Compra #{compra.Id} registrada correctamente.";
             return RedirectToAction(nameof(Index));
         }

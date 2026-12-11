@@ -2,8 +2,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using LaCalidad.Web.Data;
 using LaCalidad.Web.Infrastructure;
+using LaCalidad.Web.Options;
 using LaCalidad.Web.Security;
 using LaCalidad.Web.Services;
+using LaCalidad.Web.Services.Mongo;
+using MongoDB.Driver;
 using QuestPDF.Infrastructure;
 
 QuestPDF.Settings.License = LicenseType.Community;
@@ -40,6 +43,18 @@ builder.Services.AddSession(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserSessionService, UserSessionService>();
 
+// MongoDB (persistencia políglota)
+builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDb"));
+builder.Services.AddSingleton<IMongoClient>(sp =>
+{
+    var settings = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MongoDbSettings>>().Value;
+    var cs = string.IsNullOrWhiteSpace(settings.ConnectionString) ? "mongodb://localhost:27017" : settings.ConnectionString;
+    return new MongoClient(cs);
+});
+builder.Services.AddSingleton<MongoDbContext>();
+builder.Services.AddScoped<IMongoPersistenciaService, MongoPersistenciaService>();
+builder.Services.AddScoped<IMongoAnalyticsService, MongoAnalyticsService>();
+
 builder.Services.AddControllersWithViews(options =>
 {
     options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
@@ -47,6 +62,13 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
+
+// Índices MongoDB (resiliente: no bloquea si Mongo no está disponible)
+using (var scope = app.Services.CreateScope())
+{
+    var mongo = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+    await mongo.EnsureIndexesAsync();
+}
 
 // Seed de roles/usuario administrador inicial y datos operativos base (solo Development)
 if (app.Environment.IsDevelopment())

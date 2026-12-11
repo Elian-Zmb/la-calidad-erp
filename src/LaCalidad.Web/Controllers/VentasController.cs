@@ -1,6 +1,8 @@
 using LaCalidad.Web.Data;
 using LaCalidad.Web.Models;
+using LaCalidad.Web.Models.Mongo;
 using LaCalidad.Web.Services;
+using LaCalidad.Web.Services.Mongo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -13,11 +15,13 @@ public class VentasController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IUserSessionService _session;
+    private readonly IMongoPersistenciaService _mongo;
 
-    public VentasController(ApplicationDbContext context, IUserSessionService session)
+    public VentasController(ApplicationDbContext context, IUserSessionService session, IMongoPersistenciaService mongo)
     {
         _context = context;
         _session = session;
+        _mongo = mongo;
     }
 
     public async Task<IActionResult> Index(DateTime? desde, DateTime? hasta, string? q, int page = 1)
@@ -189,6 +193,8 @@ public class VentasController : Controller
             return View(venta);
         }
 
+        var alertasStockBajo = new List<AlertaMetricaOperativaDoc>();
+
         await using var tx = await _context.Database.BeginTransactionAsync();
         try
         {
@@ -221,10 +227,77 @@ public class VentasController : Controller
                     UsuarioEmail = venta.UsuarioEmail,
                     FechaUtc = DateTime.UtcNow
                 });
+
+                if (productos.TryGetValue(pid, out var prod) && inv.CantidadActual < prod.StockMinimo)
+                {
+                    alertasStockBajo.Add(new AlertaMetricaOperativaDoc
+                    {
+                        SucursalId = venta.SucursalId,
+                        TipoAlerta = "StockBajo",
+                        Severidad = inv.CantidadActual <= 0 ? "Critical" : "Warning",
+                        EntidadOrigen = "Inventario",
+                        EntidadId = inv.Id,
+                        Mensaje = $"Stock bajo para '{prod.Nombre}' en bodega Venta tras venta {venta.NumeroComprobante}. Stock actual: {inv.CantidadActual:N3}, mínimo: {prod.StockMinimo:N3}.",
+                        ValorDetectado = inv.CantidadActual,
+                        UmbralEsperado = prod.StockMinimo,
+                        Resuelta = false,
+                        FechaUtc = DateTime.UtcNow
+                    });
+                }
             }
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
+
+            var sucursalNombre = await _context.Sucursales.AsNoTracking()
+                .Where(s => s.Id == venta.SucursalId).Select(s => s.Nombre).FirstOrDefaultAsync() ?? string.Empty;
+
+            await _mongo.RegistrarSnapshotVentaAsync(new SnapshotComprobanteDoc
+            {
+                VentaId = venta.Id,
+                NumeroComprobante = venta.NumeroComprobante,
+                SucursalId = venta.SucursalId,
+                SucursalNombre = sucursalNombre,
+                ClienteId = cliente!.Id,
+                ClienteNombre = cliente.Nombre,
+                ClienteIdentificacion = cliente.Identificacion,
+                TipoCliente = cliente.TipoCliente.ToString(),
+                Total = venta.Total,
+                UsuarioEmail = venta.UsuarioEmail,
+                FechaUtc = venta.FechaUtc,
+                Detalles = venta.Detalles.Select(d => new SnapshotDetalleDoc
+                {
+                    ProductoId = d.ProductoId,
+                    Descripcion = d.ProductoId.HasValue
+                        ? (productos.TryGetValue(d.ProductoId.Value, out var p) ? $"{p.Codigo} - {p.Nombre}" : $"Producto #{d.ProductoId}")
+                        : (d.DescripcionServicio ?? "Servicio"),
+                    Cantidad = d.Cantidad,
+                    PrecioUnitario = d.PrecioUnitario,
+                    Subtotal = d.Subtotal
+                }).ToList()
+            });
+
+            await _mongo.RegistrarLogAsync(new LogAuditoriaDoc
+            {
+                Entidad = "Venta",
+                EntidadId = venta.Id,
+                Accion = "Crear",
+                SucursalId = venta.SucursalId,
+                UsuarioEmail = venta.UsuarioEmail,
+                FechaUtc = DateTime.UtcNow,
+                Resumen = $"Venta {venta.NumeroComprobante} registrada. Total {venta.Total:N2}.",
+                Metadatos = new Dictionary<string, string>
+                {
+                    ["ClienteId"] = venta.ClienteId.ToString(),
+                    ["NumeroComprobante"] = venta.NumeroComprobante,
+                    ["CantidadLineas"] = venta.Detalles.Count.ToString()
+                }
+            });
+
+            foreach (var alerta in alertasStockBajo)
+            {
+                await _mongo.RegistrarAlertaAsync(alerta);
+            }
 
             _session.SetUltimaVentaId(venta.Id);
             TempData["Success"] = $"Venta {venta.NumeroComprobante} registrada correctamente.";
@@ -236,7 +309,6 @@ public class VentasController : Controller
             throw;
         }
     }
-
     private async Task<string> GenerarNumeroComprobanteAsync()
     {
         var year = DateTime.UtcNow.Year;
@@ -279,5 +351,6 @@ public class VentasController : Controller
         return primera;
     }
 }
+
 
 
