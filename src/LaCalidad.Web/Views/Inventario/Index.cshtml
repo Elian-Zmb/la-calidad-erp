@@ -1,0 +1,86 @@
+@model IEnumerable<LaCalidad.Web.Models.Inventario>
+@using LaCalidad.Web.Models
+@{
+    ViewData["Title"] = "Inventario";
+    TipoBodega? tipoBodega = ViewBag.TipoBodega as TipoBodega?;
+    string? q = ViewBag.Query as string;
+}
+
+<div class="page-header d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+        <h1 class="page-title">Inventario</h1>
+        <p class="page-subtitle">Existencias por sucursal activa y bodega.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-action="Kardex">Ver Kardex</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card"><span class="stat-label">Registros</span><div class="stat-value">@ViewBag.TotalRegistros</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><span class="stat-label">Total unidades (filtrado)</span><div class="stat-value accent">@(((decimal)ViewBag.TotalUnidades).ToString("N3"))</div></div></div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="stat-label">Sucursal activa</span>
+            <form asp-action="SeleccionarSucursal" method="post" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                <select name="sucursalId" class="form-select" asp-items="ViewBag.Sucursales"></select>
+                <button class="btn btn-primary" type="submit">Cambiar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="lc-card mb-3">
+    <div class="lc-card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Buscar producto (nombre/código)</label>
+                <input name="q" value="@q" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Bodega</label>
+                <select name="tipoBodega" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (TipoBodega b in Enum.GetValues(typeof(TipoBodega)))
+                    {
+                        <option value="@b" selected="@(tipoBodega == b)">@b</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Filtrar</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="lc-card">
+    <div class="lc-card-body p-0">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Código</th>
+                        <th>Bodega</th>
+                        <th>Cantidad actual</th>
+                        <th>Última actualización (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Producto?.Nombre</td>
+                        <td>@item.Producto?.Codigo</td>
+                        <td><span class="lc-badge">@item.TipoBodega</span></td>
+                        <td>@item.CantidadActual.ToString("N3") @item.Producto?.UnidadMedida</td>
+                        <td>@item.UltimaActualizacionUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

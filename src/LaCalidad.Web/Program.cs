@@ -41,10 +41,11 @@ builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
-// Seed de roles/usuario administrador inicial (solo Development)
+// Seed de roles/usuario administrador inicial y datos operativos base (solo Development)
 if (app.Environment.IsDevelopment())
 {
     await IdentitySeed.RunAsync(app.Services, app.Configuration);
+    await DomainSeed.RunAsync(app.Services);
 }
 
 // Configure the HTTP request pipeline.

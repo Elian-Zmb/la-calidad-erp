@@ -1,0 +1,20 @@
+@model LaCalidad.Web.Models.Compra
+@{ ViewData["Title"] = $"Compra #{Model.Id}"; }
+<div class="page-header d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div><h1 class="page-title">Compra #@Model.Id</h1><p class="page-subtitle">@Model.FechaUtc.ToString("yyyy-MM-dd HH:mm") UTC</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>
+<div class="lc-card mb-3"><div class="lc-card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">Sucursal</dt><dd class="col-sm-9">@Model.Sucursal?.Nombre</dd>
+    <dt class="col-sm-3">Proveedor</dt><dd class="col-sm-9">@Model.Proveedor?.Nombre</dd>
+    <dt class="col-sm-3">Comprobante</dt><dd class="col-sm-9">@Model.NumeroComprobante</dd>
+    <dt class="col-sm-3">Usuario</dt><dd class="col-sm-9">@Model.UsuarioEmail</dd>
+    <dt class="col-sm-3">Observaciones</dt><dd class="col-sm-9">@Model.Observaciones</dd>
+    <dt class="col-sm-3">Total</dt><dd class="col-sm-9"><strong>$@Model.Total.ToString("N2")</strong></dd>
+</dl></div></div>
+<div class="lc-card"><div class="lc-card-header"><h2 class="lc-card-title">Detalle</h2></div>
+<div class="lc-card-body p-0"><div class="table-responsive"><table class="table"><thead><tr><th>Producto</th><th>Bodega destino</th><th>Cantidad</th><th>Costo unit.</th><th>Subtotal</th></tr></thead><tbody>
+@foreach (var d in Model.Detalles) {
+<tr><td>@d.Producto?.Nombre</td><td>@d.TipoBodegaDestino</td><td>@d.Cantidad.ToString("N3")</td><td>$@d.CostoUnitario.ToString("N2")</td><td>$@d.Subtotal.ToString("N2")</td></tr>
+}
+</tbody></table></div></div></div>

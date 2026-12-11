@@ -1,0 +1,23 @@
+@model LaCalidad.Web.Models.Desposte
+@{
+    ViewData["Title"] = $"Desposte #{Model.Id}";
+    var pct = Model.PesoOrigen > 0 ? (Model.PesoMerma / Model.PesoOrigen) * 100m : 0m;
+}
+<div class="page-header d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div><h1 class="page-title">Desposte #@Model.Id</h1><p class="page-subtitle">@Model.FechaUtc.ToString("yyyy-MM-dd HH:mm") UTC</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</div>
+<div class="lc-card mb-3"><div class="lc-card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">Sucursal</dt><dd class="col-sm-9">@Model.Sucursal?.Nombre</dd>
+    <dt class="col-sm-3">Producto origen</dt><dd class="col-sm-9">@Model.ProductoOrigen?.Nombre</dd>
+    <dt class="col-sm-3">Peso origen</dt><dd class="col-sm-9">@Model.PesoOrigen.ToString("N3")</dd>
+    <dt class="col-sm-3">Peso merma</dt><dd class="col-sm-9">@Model.PesoMerma.ToString("N3") (@pct.ToString("N2") %)</dd>
+    <dt class="col-sm-3">Usuario</dt><dd class="col-sm-9">@Model.UsuarioEmail</dd>
+    <dt class="col-sm-3">Observaciones</dt><dd class="col-sm-9">@Model.Observaciones</dd>
+</dl></div></div>
+<div class="lc-card"><div class="lc-card-header"><h2 class="lc-card-title">Cortes obtenidos</h2></div>
+<div class="lc-card-body p-0"><div class="table-responsive"><table class="table"><thead><tr><th>Producto destino</th><th>Bodega destino</th><th>Peso obtenido</th></tr></thead><tbody>
+@foreach (var d in Model.Detalles) {
+<tr><td>@d.ProductoDestino?.Nombre</td><td>@d.TipoBodegaDestino</td><td>@d.PesoObtenido.ToString("N3")</td></tr>
+}
+</tbody></table></div></div></div>

@@ -1,0 +1,127 @@
+@model LaCalidad.Web.Models.Desposte
+@using LaCalidad.Web.Models
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Nuevo desposte";
+    var productos = ViewBag.Productos as IEnumerable<dynamic> ?? Array.Empty<dynamic>();
+    var productosJson = JsonSerializer.Serialize(productos);
+}
+<div class="page-header"><h1 class="page-title">Nuevo desposte</h1><p class="page-subtitle">Descuenta origen en PorTratar y registra cortes en Venta/Producción (transacción).</p></div>
+<div class="lc-card"><div class="lc-card-body">
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="ProductoOrigenId" class="form-label"></label>
+            <select asp-for="ProductoOrigenId" class="form-select" asp-items="ViewBag.ProductosOrigen"></select>
+            <span asp-validation-for="ProductoOrigenId" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="PesoOrigen" class="form-label"></label>
+            <input asp-for="PesoOrigen" class="form-control" type="number" step="0.001" min="0.001" id="pesoOrigen" />
+            <span asp-validation-for="PesoOrigen" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Merma calculada</label>
+            <input class="form-control" id="mermaPreview" value="0.000" readonly />
+        </div>
+        <div class="col-12">
+            <label asp-for="Observaciones" class="form-label"></label>
+            <input asp-for="Observaciones" class="form-control" />
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="lc-card-title">Cortes / salidas</h2>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btnAddDetalle">Agregar corte</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table" id="detallesTable">
+            <thead><tr><th>Producto destino</th><th>Bodega destino</th><th>Peso obtenido</th><th></th></tr></thead>
+            <tbody>
+            @for (int i = 0; i < Model.Detalles.Count; i++)
+            {
+                <tr>
+                    <td>
+                        <select name="Detalles[@i].ProductoDestinoId" class="form-select">
+                            <option value="">Seleccione...</option>
+                            @foreach (var p in (IEnumerable<dynamic>)ViewBag.Productos)
+                            {
+                                <option value="@p.Id" selected="@(Model.Detalles.ElementAt(i).ProductoDestinoId == (int)p.Id)">@p.Nombre</option>
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <select name="Detalles[@i].TipoBodegaDestino" class="form-select">
+                            <option value="Venta" selected="@(Model.Detalles.ElementAt(i).TipoBodegaDestino == TipoBodega.Venta)">Venta</option>
+                            <option value="Produccion" selected="@(Model.Detalles.ElementAt(i).TipoBodegaDestino == TipoBodega.Produccion)">Produccion</option>
+                        </select>
+                    </td>
+                    <td><input name="Detalles[@i].PesoObtenido" class="form-control peso" type="number" step="0.001" min="0.001" value="@Model.Detalles.ElementAt(i).PesoObtenido" /></td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger btn-remove">Quitar</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="text-end mb-3"><strong>Total obtenido: <span id="totalObtenido">0.000</span></strong></div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Registrar desposte</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+</div></div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+(function () {
+    const productos = @Html.Raw(productosJson);
+    const tbody = document.querySelector('#detallesTable tbody');
+    const totalEl = document.getElementById('totalObtenido');
+    const mermaEl = document.getElementById('mermaPreview');
+    const pesoOrigenEl = document.getElementById('pesoOrigen');
+
+    function productoOptions(selected) {
+        let html = '<option value="">Seleccione...</option>';
+        productos.forEach(p => { const sel = String(p.Id) === String(selected) ? ' selected' : ''; html += `<option value="${p.Id}"${sel}>${p.Nombre}</option>`; });
+        return html;
+    }
+    function bodegaOptions(selected) {
+        return ['Venta','Produccion'].map(b => `<option value="${b}"${b===selected?' selected':''}>${b}</option>`).join('');
+    }
+    function renumber() {
+        [...tbody.querySelectorAll('tr')].forEach((tr, i) => {
+            tr.querySelectorAll('select,input').forEach(el => {
+                const name = el.getAttribute('name');
+                if (name) el.setAttribute('name', name.replace(/Detalles\[\d+\]/, `Detalles[${i}]`));
+            });
+        });
+        recalc();
+    }
+    function recalc() {
+        let total = 0;
+        [...tbody.querySelectorAll('tr')].forEach(tr => { total += parseFloat(tr.querySelector('.peso')?.value || '0'); });
+        totalEl.textContent = total.toFixed(3);
+        const origen = parseFloat(pesoOrigenEl.value || '0');
+        const merma = origen - total;
+        mermaEl.value = merma.toFixed(3);
+    }
+    document.getElementById('btnAddDetalle').addEventListener('click', function () {
+        const i = tbody.querySelectorAll('tr').length;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><select name="Detalles[${i}].ProductoDestinoId" class="form-select">${productoOptions('')}</select></td>
+            <td><select name="Detalles[${i}].TipoBodegaDestino" class="form-select">${bodegaOptions('Venta')}</select></td>
+            <td><input name="Detalles[${i}].PesoObtenido" class="form-control peso" type="number" step="0.001" min="0.001" value="0" /></td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger btn-remove">Quitar</button></td>`;
+        tbody.appendChild(tr); renumber();
+    });
+    tbody.addEventListener('click', function (e) { if (e.target.classList.contains('btn-remove')) { e.target.closest('tr').remove(); renumber(); } });
+    tbody.addEventListener('input', function (e) { if (e.target.classList.contains('peso')) recalc(); });
+    pesoOrigenEl.addEventListener('input', recalc);
+    renumber();
+})();
+</script>
+}

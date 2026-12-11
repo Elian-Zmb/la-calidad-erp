@@ -1,4 +1,25 @@
-﻿<!DOCTYPE html>
+﻿@using LaCalidad.Web.Services
+@using LaCalidad.Web.Data
+@inject IUserSessionService UserSession
+@inject ApplicationDbContext DbContext
+@{
+    var sucursalId = UserSession.GetSucursalActivaId();
+    string sucursalNombre = "No seleccionada";
+    if (sucursalId.HasValue)
+    {
+        sucursalNombre = DbContext.Sucursales.Where(s => s.Id == sucursalId.Value).Select(s => s.Nombre).FirstOrDefault() ?? "No seleccionada";
+    }
+    else
+    {
+        var primera = DbContext.Sucursales.Where(s => s.Activa).OrderBy(s => s.Id).Select(s => new { s.Id, s.Nombre }).FirstOrDefault();
+        if (primera != null)
+        {
+            UserSession.SetSucursalActivaId(primera.Id);
+            sucursalNombre = primera.Nombre;
+        }
+    }
+}
+<!DOCTYPE html>
 <html lang="es" data-theme="light">
 <head>
     <meta charset="utf-8" />
@@ -28,22 +49,26 @@
             </a>
 
             <nav class="sidebar-nav" aria-label="Navegación principal">
+                @{
+                    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+                    string NavClass(string controller) => currentController.Equals(controller, StringComparison.OrdinalIgnoreCase) ? "sidebar-link active" : "sidebar-link";
+                }
                 <span class="nav-section-label">General</span>
-                <a class="sidebar-link active" asp-area="" asp-controller="Home" asp-action="Index">
+                <a class="@NavClass("Home")" asp-area="" asp-controller="Home" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#9632;</span>
                     <span>Dashboard</span>
                 </a>
 
                 <span class="nav-section-label">Operación</span>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Inventario")" asp-area="" asp-controller="Inventario" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#9634;</span>
                     <span>Inventario</span>
                 </a>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Compras")" asp-area="" asp-controller="Compras" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#8644;</span>
                     <span>Compras</span>
                 </a>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Despostes")" asp-area="" asp-controller="Despostes" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#9986;</span>
                     <span>Desposte</span>
                 </a>
@@ -57,9 +82,13 @@
                 </a>
 
                 <span class="nav-section-label">Gestión</span>
-                <a class="sidebar-link" href="#">
+                <a class="@NavClass("Productos")" asp-area="" asp-controller="Productos" asp-action="Index">
+                    <span class="nav-icon" aria-hidden="true">&#9670;</span>
+                    <span>Productos</span>
+                </a>
+                <a class="@NavClass("Proveedores")" asp-area="" asp-controller="Proveedores" asp-action="Index">
                     <span class="nav-icon" aria-hidden="true">&#9786;</span>
-                    <span>Clientes</span>
+                    <span>Proveedores</span>
                 </a>
                 <a class="sidebar-link" href="#">
                     <span class="nav-icon" aria-hidden="true">&#9776;</span>
@@ -84,7 +113,7 @@
                 <div class="topbar-right">
                     <div class="sucursal-indicator" title="Sucursal activa en sesión">
                         <span class="sucursal-dot" aria-hidden="true"></span>
-                        <span>Sucursal activa: <strong>@(ViewData["SucursalActiva"] ?? "No seleccionada")</strong></span>
+                        <span>Sucursal activa: <strong>@sucursalNombre</strong></span>
                     </div>
 
                     <button type="button" class="theme-toggle" id="themeToggle" aria-label="Cambiar tema" aria-pressed="false">
