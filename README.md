@@ -101,6 +101,44 @@ Pipeline en push y pull_request sobre main con 2 jobs paralelos:
 pm ci -> 
 pm test (Vitest) -> 
 pm run build (Vite).
+## Prueba de carga y benchmark (`tools/LaCalidad.LoadTest`)
+
+Herramienta de consola para carga masiva (1M+) y benchmark de consultas LINQ/SQL sobre PostgreSQL.
+
+### Configurar secretos (misma BD que Web/ETL)
+
+#### Local
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=192.168.0.10;Port=5432;Database=la_calidad_db;Username=USUARIO;Password=CLAVE" --project tools/LaCalidad.LoadTest/LaCalidad.LoadTest.csproj
+```
+
+#### Remoto (Tailscale)
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=100.104.24.27;Port=5432;Database=la_calidad_db;Username=USUARIO;Password=CLAVE" --project tools/LaCalidad.LoadTest/LaCalidad.LoadTest.csproj
+```
+
+### Uso
+
+```powershell
+# Carga masiva (COPY BINARY): 1,000,000 movimientos + 100,000 ventas + 200,000 detalles (1.3M total)
+dotnet run --project tools/LaCalidad.LoadTest/LaCalidad.LoadTest.csproj -c Release -- --seed
+
+# Ajustar cantidades
+dotnet run --project tools/LaCalidad.LoadTest/LaCalidad.LoadTest.csproj -c Release -- --seed --movimientos 1000000 --ventas 100000
+
+# Benchmark (1 warmup + promedio de 3 corridas) + EXPLAIN (ANALYZE, BUFFERS)
+dotnet run --project tools/LaCalidad.LoadTest/LaCalidad.LoadTest.csproj -c Release -- --benchmark
+
+# Limpieza segura (solo registros LOADTEST)
+dotnet run --project tools/LaCalidad.LoadTest/LaCalidad.LoadTest.csproj -c Release -- --cleanup
+```
+
+Notas:
+- `--seed` etiqueta datos con `MovimientosInventario.Referencia = 'LOADTEST-BULK'` y `Ventas.Observaciones = 'LOADTEST'` / `NumeroComprobante = 'LT-...'`.
+- Al finalizar seed/cleanup ejecuta `ANALYZE` sobre `MovimientosInventario`, `Ventas` y `DetallesVenta`.
+- `--cleanup` elimina solo registros etiquetados como LOADTEST (no toca datos operativos reales).
 ## Sesión (estado en servidor)
 `UserSessionService` centraliza el acceso tipado a `ISession` para:
 - `SucursalActivaId`
@@ -110,6 +148,7 @@ pm run build (Vite).
 - `UltimaVentaId`
 
 La sesión usa `DistributedMemoryCache` con `IdleTimeout` de 30 minutos, cookie `HttpOnly` y `IsEssential`.
+
 
 
 
